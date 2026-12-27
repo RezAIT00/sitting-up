@@ -24,7 +24,7 @@ export function makeRobot(ctx, o = {}) {
     if (ob.id === 'finale') return { id: 'mark', pos: ctx.P(6.45, 1.15, 0) };
     if (ob.id === 'sit' || ob.id === 'choice') { const has = (id) => l.find((x) => x.id === id); const want = opt.ending === 'show' ? has('machine') ?? has('mirror_hall') : opt.message && has('machine') ? has('machine') : has('vigil_chair'); if (opt.ending === 'show' && S?.message && !S?.exam) return null; l = want ? [want] : l; }
     if (!l.length) return null; const cur = l.find((x) => x.id === goal.id); if (cur) return { id: cur.id, pos: O.things?.has?.(cur.id) ? O.pos(cur.id) : ctx.P(...cur.pos) };
-    let best = null, bd = 1e9; for (const x of l) { const pos = O.things?.has?.(x.id) ? O.pos(x.id) : ctx.P(...x.pos), d = W.pathDistance ? W.pathDistance(PL.pos, standFor({ id: x.id, pos })) : pos.distanceTo(PL.pos); if (d < bd) { bd = d; best = { id: x.id, pos }; } } return best;
+    let best = null, bd = 1e9; for (const x of l) { const pos = O.things?.has?.(x.id) ? O.pos(x.id) : ctx.P(...x.pos), far = W.pathDistance?.(PL.pos, standFor({ id: x.id, pos })), d = Number.isFinite(far) ? far : pos.distanceTo(PL.pos); if (d < bd) { bd = d; best = { id: x.id, pos }; } } return best;
   }
   const yawTo = (v) => Math.atan2(-(v.z - PL.eye.z), v.x - PL.eye.x) * DEG, pitchTo = (v) => Math.atan2(v.y - PL.eye.y, Math.hypot(v.x - PL.eye.x, v.z - PL.eye.z)) * DEG;
   // one step of the hand: returns the held input

@@ -51,7 +51,7 @@ export class Mirrors {
   }
   handle(id) {
     const all = () => [...this.map.values()].filter((m) => m.id === id || m.set === id);
-    return { on: (v) => all().forEach((m) => { m.on = v; }), get covered() { return all()[0]?.covered ?? 0; }, set covered(v) { all().forEach((m) => { m.covered = v; }); }, show: (o) => all().forEach((m) => { m.show.add(o); m.hide.delete(o); }), hide: (o) => all().forEach((m) => { m.hide.add(o); m.show.delete(o); }), only: (o) => all().forEach((m) => { m.only = o; }), get planes() { return all().map((m) => m.mesh); } };
+    return { on: (v) => all().forEach((m) => { m.on = v; }), get covered() { return all()[0]?.covered ?? 0; }, set covered(v) { all().forEach((m) => { m.covered = v; }); }, show: (o) => all().forEach((m) => { m.show.add(o); m.hide.delete(o); }), hide: (o) => all().forEach((m) => { m.hide.add(o); m.show.delete(o); }), free: (o) => all().forEach((m) => { m.hide.delete(o); m.show.delete(o); }) /* as in the room again: show() forces a hidden thing into the glass */, only: (o) => all().forEach((m) => { m.only = o; }), get planes() { return all().map((m) => m.mesh); } };
   }
   size(w, h, samples) { this.w = w; this.h = h; this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
   // centre, normal and corners in world space

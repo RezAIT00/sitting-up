@@ -16,7 +16,6 @@ One night takes 15 to 20 minutes and has two endings. The game saves by itself.
 
 ## Known flaws
 
-- In one of the two endings she looks wrong when you see her from the side, close to the end. This is being repaired.
 - A few single bright pixels can show on the basement floor.
 
 ## Controls
