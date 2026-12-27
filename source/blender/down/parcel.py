@@ -1,12 +1,13 @@
-﻿"""One atlas for the old telephone and the food and letters brought after lunch."""
+"""One atlas for the old telephone and the food and letters brought after lunch."""
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
+import sys
 from math import *
 from random import Random
 root=Path(__file__).resolve().parent/'tex'
 a=Image.new('RGB',(2048,2048),'#e7dac2');d=ImageDraw.Draw(a);rng=Random(479)
 def text(x,y,t,h=44,c='#332924',font='georgia'):
-    d.text((x,y),t,fill=c,font=ImageFont.truetype('C:/Windows/Fonts/'+font+'.ttf',h),anchor='mm')
+    d.text((x,y),t,fill=c,font=ImageFont.truetype(font+'.ttf',h),anchor='mm')
 def panel(x,y,w,h,c):
     d.rectangle((x,y,x+w-1,y+h-1),fill=c)
 def rose(x,y,s):
@@ -39,11 +40,8 @@ for i in range(11):
     d.line([(1510,620),(x,y)],'#6e793c',6)
     rose(x,y,rng.randrange(20,40))
 panel(976,694,1072,684,'#e6dfcf')
-for j in range(7):panel(1023,785+j*22,213 if j%3 else 184,7,'#978d7d')
-panel(1824,733,148,149,'#925043')
-text(1896,811,'26',62,'#faead6','timesbd')
-for i in range(4):d.line((1590,789+i*19,1890,828+i*19),'#5a5654',3)
-text(1513,1084,'To the family of Opal',61,'#424257','segoesc')
+# A neighbour walked the card over with the food that afternoon.
+text(1513,1084,"To Opal's family",63,'#424257','segoesc')
 panel(0,1304,976,335,'#2f5d77')
 text(490,1411,'Daily Bread',104,'#f4e8c9','georgiab')
 text(490,1546,'W H I T E   •   S L I C E D',47,'#f4e8c9','arialbd')
@@ -55,7 +53,8 @@ text(1504,1492,'First Methodist Church',76,'#584249','timesbd')
 text(1504,1574,'Christmas Service',64,'#2f5342','georgiai')
 text(1504,1660,'D E C E M B E R   2 5',39,'#8d3f32','arialbd')
 for j in range(10):panel(1074,1753+j*22,rng.randint(684,865),6,'#a79a8a')
-a.save(root/'parcel.jpg',quality=94,subsampling=0)
+if '--net' not in sys.argv:a.save(root/'parcel.jpg',quality=94,subsampling=0)
+if '--paper' in sys.argv:raise SystemExit(0)
 # Crocheted pineapple motif. Transparent negative space and a continuous chain stitch.
 a=Image.new('RGBA',(2048,2048),(220,210,186,0));d=ImageDraw.Draw(a)
 def stitch(pts,w=9):
@@ -75,28 +74,35 @@ for j in range(48):
     if not j%2:
         for rad in [165,150,128]:
             stitch([p(800+rad*sin(pi*i/42),t+(i/42-.5)*pi/12) for i in range(43)],9)
-a.resize((1024,1024),Image.Resampling.LANCZOS).save(root/'doily_cut.png')
+if '--net' not in sys.argv:a.resize((1024,1024),Image.Resampling.LANCZOS).save(root/'doily_cut.png')
 
-# Fine diamond net with a climbing embroidered vine. Repeat every half metre.
-a=Image.new('RGBA',(2048,2048),(220,215,199,0));d=ImageDraw.Draw(a)
+# Lighter backlit nets. Work on the coverage alone. Every texel, including
+# those in the open parts of the lace, stores the same colour of cotton.
+a=Image.new('L',(2048,2048),0);d=ImageDraw.Draw(a)
 for x in range(-2048,4097,32):
-    for s in [-1,1]:
-        d.line((x,0,x+s*2048,2048),(221,213,194,199),width=4)
-for j in range(-1,6):
-    for k in range(-1,6):
+    for s in (-1,1):
+        d.line((x,0,x+s*2048,2048),170,width=4)
+for j in range(-1,5):
+    for k in range(-1,5):
         x0=j*512+256
-        y0=k*512+248+256*(j%2)
-        def vine(t,z=0):
-            return x0+81*sin(t*pi*2+1.5)+z,y0+t*512
-        for x in [-8,0,8]:
-            stitch([vine(i/64,x) for i in range(65)],6)
-        for i in range(5):
-            t=.109+i*.178;x,y=vine(t)
-            s=1 if i%2 else -1
-            for p in range(-4,5):
-                stitch([(x+s*(j*3.4),y-.88*j+p*6.2*sin(j*pi/36)) for j in range(37)],5)
-        for i in range(7):
-            t=i*tau/7
-            for r in [9,17,25]:
-                stitch([(x0+84*cos(t)*sin(q*pi/52)+r*sin(t)*sin(q*tau/52),y0+84*sin(t)*sin(q*pi/52)-r*cos(t)*sin(q*tau/52)) for q in range(53)],8)
-a.resize((1024,1024),Image.Resampling.LANCZOS).save(root/'net_cut.png')
+        y0=k*512+144+256*(j%2)
+        def chain(r,twist,ph=0,w=7):
+            d.line([(x0+cos(a)*(r+twist*sin(6*a+ph)),y0+sin(a)*(r+twist*sin(6*a+ph))) for a in (tau*i/144 for i in range(145))],226,width=w,joint='curve')
+        chain(26,2,w=9)
+        chain(77,19,-pi/2)
+        for p in range(6):
+            t=p*tau/6
+            def floss(a):
+                r=20+65*sin(pi*a)
+                return x0+sin(t)*r+cos(t)*16*sin(tau*a),y0+cos(t)*r-sin(t)*16*sin(tau*a)
+            d.line([floss(i/40) for i in range(41)],231,width=8,joint='curve')
+            x,y=x0+sin(t)*118,y0+cos(t)*118
+            d.ellipse((x-10,y-10,x+10,y+10),fill=211)
+        # Little knots between motifs, no long opaque path down a fold.
+        for dx,dy in ((256,-128),(256,128)):
+            x,y=x0+dx,y0+dy
+            d.line([(x,y-18),(x+18,y),(x,y+18),(x-18,y),(x,y-18)],222,width=8,joint='curve')
+a=a.resize((1024,1024),Image.Resampling.LANCZOS)
+cloth=Image.new('RGB',(1024,1024),(237,229,213))
+cloth.putalpha(a)
+cloth.save(root/'net_cut.png')

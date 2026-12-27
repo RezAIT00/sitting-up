@@ -67,12 +67,17 @@ def vinyl(p,size,seed,tilt=0,dip=0,wrinkle=0):
                     def fan(u,v):
                         z=.815-(.266+.116*q+.027*sin(seed+j))*v
                         t=j*(.80-(.615-.338*q)*v+.054*sin(6*v+.41*seed))
-                        t+=(u-.5)*(.094+.167*v)
+                        # The gather loses tension and rejoins the panel at the bottom.
+                        # Keeping a broad patch at the end cuts a flat bar of light.
+                        tail=.5+.5*cos(pi*max(0.,(v-.39)/.61))
+                        width=.004+(.091+.082*v)*tail
+                        t+=(u-.5)*width
+                        z+=j*.035*(u-.5)*sin(pi*v)
                         a=.75+asin(spower(t,1/.48))/tau
-                        rise=(.011+.003*q)*sin(v*pi)**.61*exp(-((u-.5)/.177)**2)
-                        return Vector(skin(a,z))+Vector((0,-.0014-rise,.0027*(1-v)))
+                        rise=(.011+.003*q)*sin(v*pi)**.76*tail**.83*exp(-((u-.5)/.177)**2)
+                        return Vector(skin(a,z))+Vector((0,.0013-.0026*tail-rise,.0027*(1-v)))
                     grid(6,13,fan,'plastic',rev=True)
-                    tube([fan(.5,j/13) for j in range(14)],.00102,'plastic',3)
+                    tube([fan(.5,i/13) for i in range(14)],[.00008+.00094*(1-(i/13)**3) for i in range(14)],'plastic',3)
         if elbow:
             # Folded flange, raised seam and a sun-yellowed end by the lamp.
             def seal(u,v):
@@ -174,14 +179,7 @@ def keepsakes():
         for j in range(2):
             with at((.746,3.43+.102*j,1.251),pi/2-.24*j):
                 h=.098+.031*j
-                lathe((0,0,0),[(0,.036),(.01,.036),(h*.76,.016),(h,.012)],'bone',24,flute=.07)
-                ball((0,0,h+.014),(.043,.042,.039),'bone',n=12)
-                hoop((0,0,h+.043),.024,.0023,'gold',n=18)
-                for s in [-1,1]:
-                    for t in range(4):
-                        angle=s*(.694+.218*t)
-                        ball((s*(.024+.002*t),.013+.002*t,h+.014-.0086*t),(.015,.009,.068-.007*t),'bone',(0,angle,0),n=9)
-                    ball((s*.015,.003,h-.007),(.008,.01,.031),'bone',(0,-s*.93,0),n=8)
+                china_pair(j,h)
         with at((3.673,1.274,.585),.194):
             # Canvas blood pressure cuff and the squeeze bulb left by the nurse.
             box((0,0,.021),(.155,.103,.042),'navy',.018,q=4)

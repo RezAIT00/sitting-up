@@ -1,0 +1,122 @@
+[
+  {
+    "room": "sewing",
+    "at": "4.094,5.971,4.57",
+    "to": "1.91,8.467,3.963",
+    "fov": 75,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(false);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/room3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "2.424,8.643,4.179",
+    "to": "2.266,9.56,3.793",
+    "fov": 72,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(false);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/cut3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "2.762,9.051,3.877",
+    "to": "2.678,9.325,3.762",
+    "fov": 56,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(false);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/pins3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "2.178,9.314,3.938",
+    "to": "2.065,9.563,3.793",
+    "fov": 57,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(true);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/needle3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "2.641,7.128,4.204",
+    "to": "3.15,5.57,3.842",
+    "fov": 71,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(true);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/dress3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "2.905,5.962,4.237",
+    "to": "3.061,5.703,4.175",
+    "fov": 54,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(true);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/note3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "1.108,7.224,4.219",
+    "to": ".523,7.255,3.851",
+    "fov": 60,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(true);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/gift3.png"
+  },
+  {
+    "room": "sewing",
+    "at": "1.963,6.715,4.466",
+    "to": "1.622,5.665,3.76",
+    "fov": 73,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(true);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/iron3.png"
+  },
+  {
+    "room": "closet",
+    "at": "5.295,1.363,4.562",
+    "to": "5.323,.466,4.27",
+    "fov": 84,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(false);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/press3-game.png"
+  },
+  {
+    "room": "closet",
+    "at": "5.357,.994,4.516",
+    "to": "5.475,.602,4.408",
+    "fov": 61,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.player.torch(false);return c.errors})()",
+    "wait": 0.33,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/sachet3.png"
+  }
+]

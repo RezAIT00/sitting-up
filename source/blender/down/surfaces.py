@@ -8,7 +8,7 @@ from math import *
 from random import Random
 import shutil
 here=Path(__file__).resolve().parent;tex=here/'tex'
-assets=Path('D:/Blender Videos/backyard-pov/assets')
+assets=Path(os.environ.get('SITTING_UP_CC0', here.parents[1]/'downloads'/'CC0'))
 ph=assets/'ph'; acg=assets/'other/ambientcg'
 random=Random(365)
 rng=np.random.default_rng(420)
@@ -74,7 +74,7 @@ def surfaces():
         if k=='boots_wet':
             shutil.copyfile(files/'rubber_boots_dirty_nor_gl_1k.png',tex/'boots_wet_n.png')
             write('boots_wet_r',66+grain(sample(files/'rubber_boots_dirty_rough_1k.png'))*19+25*smear)
-def font(size,name='times'):return ImageFont.truetype('C:/Windows/Fonts/'+name+'.ttf',size)
+def font(size,name='times'):return ImageFont.truetype(name+'.ttf',size)
 def faces():
     for k in ['dial','dial_mantel','dial_kitchen']:
         n=1024

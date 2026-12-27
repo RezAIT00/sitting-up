@@ -16,7 +16,7 @@ export class Proxies {
     this.rsm = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { ...loose(shared), tPal: { value: this.pal.texture } }, uniformsGroups: [shared.block], defines: { NR, NIN, NOCC, SHADOW_TAPS: 1 },
       vertexShader: `${OBJ_VERT} in float mat; uniform sampler2D tPal; out vec3 vP, vN; flat out vec3 vC; void main(){ float m; mat4 MM=MODEL(m); vec4 w=MM*vec4(position,1.); vP=w.xyz; vN=mat3(MM)*normal; vC=texelFetch(tPal,ivec2(int(mat+.5),0),0).rgb; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; in vec3 vP, vN; flat in vec3 vC; ${COMMON}${SHARED}${ROOMS}${TORCH}
-        void main(){ vec3 u=torchUv(vP), N=normalize(vN)*(gl_FrontFacing?1.:-1.); int a,b; float w; findRooms(vP+N*.1,a,b,w); o0=vec4(vC*textureLod(tCookie,u.xy,0.).r,float(a)); o1=vec4(N,length(vP-uTP)); }` });
+        void main(){ vec3 u=torchUv(vP), N=normalize(vN)*(gl_FrontFacing?1.:-1.); int a,b; float w; findRooms(vP+N*.1,a,b,w); o0=vec4(vC*cook(u.xy,0.),float(a)); o1=vec4(N,length(vP-uTP)); }` });
   }
   colour(e) {
     if (e.pal !== undefined) return e.pal; const i = e.pal = this.next++ % PW, u = this.pick.uniforms, p = this.pal; u.t.value = e.own.tMap.value; u.uHas.value = e.own.tMap.value ? 1 : 0; u.uC.value.copy(e.own.uColor.value).multiplyScalar(1 - e.own.uMetal.value * 0.5 * (e.own.tOrm.value ? 0.3 : 1));

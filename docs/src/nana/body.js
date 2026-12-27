@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {makeHead} from './body-head.js';
+import {locateStairs} from './body-step.js';
+import {buildHead,warmPortrait,forgetPortrait} from './body-head.js';
 import {loadCloth} from './body-cache.js';
 import {preview} from './body-preview.js';
 
@@ -39,6 +40,7 @@ export function init(ctx={},mirrorCopy=false){
     if(!ctx.hands||!ctx.camera||!ctx.player)return;
     if(!on&&torch){
       ctx.hands.torchPose=torch.previous;ctx.player.torchLevel=torch.level;
+      if(torch.light)torch.light.free=torch.free;
       torch.node.removeFromParent();torch=null;
     }
     if(!on)return;
@@ -46,10 +48,17 @@ export function init(ctx={},mirrorCopy=false){
       const node=new T.Object3D();node.name='opal_catch_light';
       node.position.set(.122,-.218,.251);node.rotation.set(.45,.272,0,'YXZ');
       ctx.camera.add(node);
-      torch={node,previous:ctx.hands.torchPose,level:ctx.player.torchLevel};
+      const light=ctx.engine?.torch?.light;
+      torch={node,previous:ctx.hands.torchPose,level:ctx.player.torchLevel,light,free:light?.free};
+      // Keep the below-chin source independent of the walking beam's
+      // automatic adjustment to the distance of the wall behind her.
+      if(light)light.free=true;
       ctx.hands.torchPose=node;
     }
-    ctx.player.torchLevel=.029;
+    // The same lamp level for all four catches. SCARES locks the camera
+    // exposure and cuts to black. If the portrait is held, fade the beam.
+    const fall=clamp((closeUp.time-.4)/.16);
+    ctx.player.torchLevel=.029*(1-fall*fall*(3-2*fall));
   }
   function caught(kind,t,index){
     if(kind==null){
@@ -139,8 +148,8 @@ export function init(ctx={},mirrorCopy=false){
     elapsed+=Math.abs(dt);time+=dt;
     if(pending&&elapsed>=until)finish();
     if(closeUp&&head){
-      catchLight(true);
       if(!closeUp.still)closeUp.time+=realTime;
+      catchLight(true);
       head.caught(closeUp.kind,closeUp.time,closeUp.index);
     }
     if(shut>=0&&realTime>0){
@@ -179,7 +188,8 @@ export function init(ctx={},mirrorCopy=false){
     }
     // The headless story runner asks for sight points and pose state, never vertices.
     if(simulation)return;
-    const key=[state,...Object.values(s),settings.lidL,settings.lidR,settings.jaw,settings.gaze,settings.gazeX,settings.gazeY,settings.coin1,settings.coin2].join(',');
+    locateStairs(s,root,ctx.plan);
+    const key=[state,s.steps?.base,s.steps?.turn,...Object.values(s),settings.lidL,settings.lidR,settings.jaw,settings.gaze,settings.gazeX,settings.gazeY,settings.coin1,settings.coin2].join(',');
     if(!dirty&&history===key)return;
     history=key;dirty=false;
     if(!closeUp)head?.sample(ground,s,settings);
@@ -196,6 +206,7 @@ export function init(ctx={},mirrorCopy=false){
   }
   function dispose(){
     if(closeUp)caught(null);
+    if(!mirrorCopy)forgetPortrait(ctx);
     disposed=true;finish();ctx.engine?.removeDynamic?.(root);root.removeFromParent();
     const materials=new Set();
     root.traverse(o=>{o.geometry?.dispose();if(o.material)materials.add(o.material)});
@@ -205,6 +216,9 @@ export function init(ctx={},mirrorCopy=false){
     double(){return init(ctx,true)},
     set,setPhase,caught,breathe(breath){opts.breath=clamp(breath);if(!ctx.time)update(0)},face:reveal=>set({reveal}),eyes,
     penny:(i,v)=>set({['coin'+i]:v}),
+    lidLoad(i,k){settings['load'+i]=clamp(k)},
+    coinAnchor(i){return head?.coinAnchor(i-1)},
+    get inCloseUp(){return !!closeUp},
     get points(){return points()},get bounds(){return bounds.setFromPoints(points()).expandByScalar(.13)},
     get visible(){return root.visible},set visible(v){root.visible=!!v},
     get state(){return state},get frozen(){return paused},get speed(){return speed},
@@ -217,7 +231,9 @@ export function init(ctx={},mirrorCopy=false){
     if(disposed)return;
     cache=result;rough.visible=false;root.add(cache.group);dirty=true;update(0);
   }).catch(e=>console.warn('Nana cloth cache unavailable',e));
-  if(!mirrorCopy&&typeof document!=='undefined'&&!ctx.flags?.sim)api.ready=Promise.all([api.ready,makeHead(ctx).then(result=>{
+  if(!mirrorCopy&&typeof document!=='undefined'&&!ctx.flags?.sim)api.ready=Promise.all([api.ready,
+    warmPortrait(ctx,root).catch(e=>console.warn('Mirror portrait preload unavailable',e)),
+    buildHead(ctx).then(result=>{
     if(disposed)return;
     head=result;root.add(head.group);
     if(closeUp){ctx.scene.add(head.group);ctx.engine?.addDynamic?.(head.group,{probe:true,shadow:true})}

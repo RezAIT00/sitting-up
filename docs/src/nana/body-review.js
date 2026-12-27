@@ -8,8 +8,10 @@ export async function gallery(g,views=8){
   ctx.nana.place(ctx.P(1.37,2.35,2.95),0,'lie');
   ctx.nana.show(false);
   g.teleport({pos:[2.95,2.35,4.56],yaw:180,pitch:-4,fov:58});
-  ctx.lights.set('nana','lamps',.1);ctx.lights.set('nana','candle',0);ctx.lights.snap();
+  ctx.lights.set('nana','lamps',1);ctx.lights.set('nana','candle',0);
+  ctx.lights.master?.(ctx.scares?.beats?.caught?.behind??.1);ctx.lights.snap();
   ctx.player.torch(true);
+  ctx.engine.exposure.fixed=ctx.scares?.beats?.caught?.faceEv??3.5;
   const strip=document.createElement('canvas'),cols=views===8?4:2;
   strip.width=cols*1056;strip.height=1188;
   const paint=strip.getContext('2d');
@@ -22,7 +24,7 @@ export async function gallery(g,views=8){
     paint.drawImage(tile,(tile.width-width)*.5,(tile.height-height)*.5,width,height,
       i%cols*1056,Math.floor(i/cols)*594,1056,594);
   }
-  body.caught(null);ctx.nana.setMode('bed');ctx.player.torch(false);
+  body.caught(null);ctx.nana.setMode('bed');ctx.lights.master?.(1);ctx.player.torch(false);ctx.engine.exposure.fixed=null;
   strip.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:999999;pointer-events:none';
   document.body.appendChild(strip);
 }
@@ -64,4 +66,23 @@ export async function eyes(g){
   }
   plate.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:999999;pointer-events:none';
   document.body.appendChild(plate);
+}
+
+// Nine views in a single live game, from unmodified rendered frames.
+export async function handStudies(g,poses){
+  const c=g.ctx,h=c.hands;
+  await Promise.all([c.body.ready,c.cloth.ready]);await g.settle();
+  const strip=document.createElement('canvas'),paint=strip.getContext('2d');
+  strip.width=2592;strip.height=1620;
+  const tile=c.canvas;
+  for(const [i,p] of poses.entries()){
+    await p();
+    for(let j=0;j<8;j++)await frame();
+    const width=Math.min(tile.width,tile.height*1.6),height=width/1.6;
+    paint.drawImage(tile,(tile.width-width)*.5,(tile.height-height)*.5,width,height,
+      i%3*864,Math.floor(i/3)*540,864,540);
+  }
+  h.reset();
+  strip.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:999999;pointer-events:none';
+  document.body.appendChild(strip);
 }

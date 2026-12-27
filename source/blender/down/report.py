@@ -1,13 +1,24 @@
-﻿"""Make game counters comparable between authoring and final lighting."""
-import json,sys
+"""Make game counters comparable between authoring and final lighting."""
+import json,sys,re
 from pathlib import Path
 here=Path(__file__).resolve().parent
 root=here.parents[1];out=root/'review'/'DOWN'
 dest=out/'round3.json'
 records=json.loads(dest.read_text()) if dest.exists() else {}
 for q in sys.argv[1:]:
-    raw=(here/(q+'.result.json')).read_text(encoding='utf-8-sig')
-    data=json.loads(raw[raw.index('['):])
+    file=out/'work'/(q+'.result.json')
+    tmp=here/file.name
+    if tmp.exists():
+        file.parent.mkdir(parents=True,exist_ok=True);tmp.replace(file)
+    if not file.exists():raise FileNotFoundError('No completed camera request for '+q)
+    raw=file.read_text(encoding='utf-8-sig')
+    mark=re.search(r'(?m)^\[\s*\{',raw)
+    if not mark:
+        if '--resume' in raw:
+            print('Camera is still queued. Resume using capture.py',q,'--resume')
+            continue
+        raise ValueError('No camera records in '+file.name)
+    data=json.loads(raw[mark.start():])
     for a in data:
         if not a.get('out'):
             print('missing output',a.get('error'));continue

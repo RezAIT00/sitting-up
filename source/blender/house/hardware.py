@@ -1,4 +1,4 @@
-﻿"""Joinery for the doors and double-hung windows."""
+"""Joinery for the doors and double-hung windows."""
 def localbatch(g,name,pivot=(0,0,0),bev=0):
     q=Batch(name,g.M@Vector(pivot),bev)
     q.M=g.M.copy();q.flip=g.flip
@@ -54,10 +54,12 @@ def bevel_panel(g,m,x,X,z,Z):
     for j in range(4):
         nxt=(j+1)%4
         g.face([first+j,other+j,other+nxt,first+nxt],m)
+palette['rime']=('a7b6c6',.45)
+maps['rime']=(1.,1.,'rime')
 def oval(g,x,X,z,Z):
     c=(x+X)*.5;v=(z+Z)*.5
     w=(X-x)*.5;h=(Z-z)*.5
-    N=56
+    N=144
     for s in (1,-1):
         rows=[]
         for r,y in [(0,.020),(.95,.020),(.94,.026),(.91,.028),(.88,.023),(.86,.016),(.835,.012),(.815,.004)]:
@@ -70,9 +72,14 @@ def oval(g,x,X,z,Z):
             if rows:
                 for j in range(N):
                     i=(j+1)%N
-                    g.face([k-N+j,k-N+i,k+i,k+j][::(-s)],'rail',sm=True)
+                    ids=[k-N+j,k-N+i,k+i,k+j][::(-s)]
+                    g.face(ids,'rail',[(p[0]+.327,p[2]-.8) for p in [g.verts[t] for t in ids]],True)
             rows.append(k)
-        g.face([k+j for j in range(N)][::(-s)],'obscure')
+        g.face([k+j for j in range(N)][::(-s)],'glass')
+        if s>0:
+            # Each point of the frost texture is registered to the inner arris.
+            frost=g.points([(a,.0049,b) for a,_,b in coords])
+            g.face([frost+i for i in range(N)][::-1],'rime',[(.5+(a-c)/w/.815*.5,.5+(b-v)/h/.815*.5) for a,_,b in coords][::-1])
         if s==1:outer=rows[0];inner=k
     for j in range(N):
         i=(j+1)%N

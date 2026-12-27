@@ -3,7 +3,7 @@
 import { clamp, lerp } from './kit.js';
 export const PACE = {
   peace: [20, 35], build: [58, 95], peakMax: 34, buildAnger: 0.55,       // at full anger the build is only 55 % as long
-  leashFar: 7, leashNear: 2.6, afterHitQuiet: 45, smallEvery: [50, 105], smallMax: 100, mediumGap: 100, mediumMax: 3, afterCheckpoint: 6, beforeBig: 25,
+  leashFar: 7, leashNear: 2.6, afterHitQuiet: 45, smallEvery: [50, 105], smallEarly: [32, 62], smallMax: 100, mediumGap: 100, mediumMax: 3, afterCheckpoint: 6, beforeBig: 25,
   loiter: 8, loiterRate: 6,
 };
 export function makeDirector(ctx, k) {
@@ -14,11 +14,11 @@ export function makeDirector(ctx, k) {
   const d = {
     get tension() { return tension; }, get phase() { return phase; }, get log() { return log; }, PACE,
     hit(size = 1) { lastHit = now(); tension = Math.min(tension, 100) * (1 - 0.75 * clamp(size)); if (size >= 0.6) enter('peace'); },
-    small(n = 8) { tension = clamp(tension + n, 0, 100); lastSmall = now(); },
+    small(n = 8) { tension = clamp(tension + n, 0, 100); if (n > 1) lastSmall = now(); },      // work done (1) is no event: the house still owes him one
     // may something unscripted happen now?
     allowed(medium) { const n = now(); if (ctx.flags.look || ctx.flags.walk || ctx.story?.mode === 'walk' || n < readTill) return false; if (n - startAt < PACE.afterCheckpoint + 4 || n - lastHit < PACE.afterHitQuiet * (medium ? 1 : 0.5) || k.big()) return false; if (medium && (mediums >= PACE.mediumMax || n - lastMedium < PACE.mediumGap)) return false; return true; },
     tookMedium() { mediums++; lastMedium = now(); },
-    reset() { startAt = now(); lastSmall = now(); nextSmall = r(PACE.smallEvery); tension = 10; enter('build'); },
+    reset() { startAt = now(); lastSmall = now(); nextSmall = r(PACE.smallEarly); tension = 10; enter('build'); },
     fresh() { mediums = 0; lastMedium = -99; },
     update(dt) {
       // whoever stands still in the open is not left in peace: after `loiter` seconds the curve runs much faster (looking at her still holds her)
@@ -30,7 +30,7 @@ export function makeDirector(ctx, k) {
         else if (phase === 'build') { N.setLeash(lerp(PACE.leashFar - 1, PACE.leashNear, clamp(t / len))); if (t > len) enter('peak'); }
         else { N.setLeash(0); if (t > len && !idler && !N.seen && N.straight > 1.6) { N.backOff(r(PACE.peace)); enter('peace'); } }
       }
-      if (quiet > nextSmall && d.allowed(false)) { const got = k.pool.draw(phase !== 'peace' && d.allowed(true)); if (got) { lastSmall = now(); nextSmall = r(PACE.smallEvery); } else nextSmall += 4; }
+      if (quiet > nextSmall && d.allowed(false)) { const got = k.pool.draw(phase !== 'peace' && d.allowed(true)); if (got) { lastSmall = now(); nextSmall = r((ctx.story?.state?.chapter ?? 0) <= 2 ? PACE.smallEarly : PACE.smallEvery); } else nextSmall += 4; }
     },
   };
   ctx.events.on('nana:reach', () => { }); ctx.events.on('respawn', () => { startAt = now(); enter('peace'); });

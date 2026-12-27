@@ -2,12 +2,18 @@
 def work_fabrics():
     for key,color,rep in [('calico','668181',.304),('mourning','262225',.352),('scorch','b0a381',1.15),('hem','e2d7c0',.135),
                           ('ruth','dfceae',.106),('yours','dfceac',.109),('tissue','d4bc8f',.39),('tissueB','cfb089',.45)]:
-        mat(key,color,.793,0,key,rep).name='up_'+key+'_thin'
+        if key=='mourning':
+            # Dense, light-absorbing wool. It stops the beam at the surface.
+            wool=mat(key,'171820',.97,0,'widow',rep)
+            wool.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.07
+        else:mat(key,color,.793,0,key,rep).name='up_'+key+'_thin'
+    mat('sepia','624d35',.79)
+    mat('bunny','beae8d',.95,0,'bunny',.204)
     mat('satin','393438',.39,.09)
     mat('jet','241e27',.196,.21)
     mat('baste','cfac81',.78)
     mat('thimble','8a7762',.26,.74)
-    mat('tomato','ac3934',.84)
+    mat('tomato','ac3934',.84,0,'tomato',.209)
     mat('felt','3d5439',.89)
     mat('thread','983331',.8)
     mat('jar','bad1b5',.099,.04,alpha=.19).name='up_button_glass'
@@ -133,7 +139,7 @@ def in_progress():
         line([lip(j/52,k) for j in range(53)],.00115,'wool',5)
     for j in range(52):
         t=.1647+.00598*j
-        line([lip(.61,t),lip(.61,t+.0043)],.00055,'wax',4)
+        line([lip(.622,t),lip(.622,t+.0043)],.00049,'wax',4)
     # Lacquered foot, narrow split for the needle, take-up and thread trail.
     rod((-.154,0,.0738),(-.154,0,.113),.00072,'nickel',n=8)
     rod((-.154,0,.111),(-.154,0,.219),.0052,'nickel',n=14)
@@ -141,6 +147,8 @@ def in_progress():
     rod((-.167,-.009,.114),(-.151,.003,.114),.0047,'nickel',n=9)
     for s in [-1,1]:
         line([(-.154,.019,.095),(-.154+.006*s,.01,.081),(-.154+.006*s,-.017,.078),(-.154+.006*s,-.025,.081)],.0024,'nickel',7)
+        oval((-.154+.006*s,-.025,.081),(.0049,.0049,.0049),'nickel',n=9)
+    hoop((-.154,-.006,.113),.008,.00079,'nickel',(0,0,0),n=16)
     line([(-.154,-.008,.086),(-.154,0,.076),(-.149,-.003,.076),(-.139,-.006,.076),(-.12,-.013,.077)],.00039,'thread',5)
     for y in [.112,-.112]:
         box((0,y,.035),(.437,.0014,.0017),'brass',.0003)
@@ -269,10 +277,6 @@ def press_board():
         with xf((-.468,.008,.8505),-.117):
             # Heavy cream enamel iron with a Bakelite handle.
             for j,(matl,z,h,scale) in enumerate([('nickel',0,.014,1),('ink',.014,.006,.982),('china',.02,.042,.949)]):
-                def section(u,v):
-                    x=(u-.5)*.239;y=.058*(.086+.914*(1-u**2.67))
-                    m=(1-.46*v*u**2) if j==2 else 1
-                    return x*m,(2*v-1)*y*scale,z+h
                 def iron(u,v):
                     x=(u-.5)*.239;y=(2*v-1)*.058*(.086+.914*(1-u**2.67))
                     return x*scale,y*scale,z+h*(1-.42*u**2 if j==2 else 1)
@@ -314,7 +318,7 @@ def parcels():
             x,y,z=corner(.073,.514)
             hoop((x,y,z+.0004),.0032,.00073,'brass',n=11)
             rod((x,y,z-.0004),(x,y,z+.0004),.0024,'ink',n=10)
-            line([(x,y,z),(-.054,.003,.014),(-.078,.014,.021),(-.082,.038,.006),(-.081,.05,-.012)],.0012,'year',6)
+            line([(x,y,z),(-.054,.003,.014),(-.073,.021,.018),(-.089,.037,.009),(-.107,.041,.004),(-.111,.067,.009)],.0012,'year',6)
     def folded_roll(x,y,z,w,d,h,m,a=0):
         with xf((x,y,z),a):
             oval((0,0,h*.52),(w,d,h),m,(.008,-.014,0),n=24,p=.348)
@@ -380,25 +384,109 @@ def parcels():
             for i in [-1,1]:
                 line([(-.081,.021,.11),(-.081+.057*i,.057,.127),(-.081+.062*i,.051,.139),(-.081+.033*i,.029,.143),(-.081,.019,.122),(-.081+.037*i,-.039,.111)],.0045,'year',6)
             gift_card((.028,-.041,.115),(.096,-.076,-.17),'yours')
-        # A hand-sewn rabbit, with one bent ear and two different eyes.
+        # A well-loved rabbit, mended at the heel. One button pulled loose.
         with xf((.652,-.038,.749),.22):
-            oval((0,0,.092),(.151,.164,.193),'waffle',(.176,0,0),n=25)
-            oval((.003,-.013,.228),(.164,.144,.141),'waffle',(.00,.118,0),n=27)
+            oval((0,0,.092),(.151,.164,.193),'bunny',(.176,0,0),n=25)
+            def stuffing(u,v):
+                a=u*tau;b=pi*v
+                x=.082*cos(a)*sin(b)+.003
+                y=.071*sin(a)*sin(b)-.013
+                z=.228-.071*cos(b)-.119*x
+                pinch=exp(-((x+.038)/.013)**2-((z-.246)/.014)**2)
+                return x,y+.009*pinch+.00093*sin(16*a)*sin(11*b),z+.0018*cos(a*7)*sin(b)
+            surface('bunny',stuffing,58,32,(2.09,1.07),wrap=True)
             oval((.003,-.077,.21),(.082,.044,.046),'linen',n=15)
             oval((.002,-.1,.222),(.019,.011,.013),'rose',n=10)
             for s in [-1,1]:
-                oval((s*.038,-.075,.242-.004*s),(.011,.012,.012),'ebony' if s==1 else 'jet',n=9)
-                oval((s*.055,-.088,.034),(.067,.136,.063),'waffle',(.097,-.116,s*.288),n=17)
-                oval((s*.058,-.146,.034),(.037,.035,.038),'rose',n=10)
-                oval((s*.084,-.047,.115),(.055,.071,.136),'waffle',(-.76,.33*s,.19),n=16)
+                if s>0:
+                    oval((.038,-.077,.238),(.011,.012,.012),'ebony',n=15)
+                else:
+                    # Empty socket in scrubbed cotton. Two exposed yarn ends.
+                    oval((-.038,-.065,.246),(.004,.002,.0036),'sepia',n=8)
+                    line([(-.035,-.066,.247),(-.038,-.074,.246),(-.041,-.078,.24),(-.044,-.078,.232)],.00054,'sepia',6)
+                    line([(-.039,-.066,.244),(-.039,-.077,.242),(-.036,-.08,.238)],.00048,'ink',6)
+                oval((s*.055,-.088,.034),(.067,.136,.063),'bunny',(.097,-.116,s*.288),n=17)
+                oval((s*.058,-.146,.034),(.036,.031,.037),'tomato',n=14)
+                oval((s*.084,-.047,.115),(.055,.071,.136),'bunny',(-.76,.33*s,.19),n=16)
                 with xf((.038*s,-.017,.281),(.246 if s==1 else -.909,.263*s,.03)):
-                    oval((0,0,.075),(.058,.027,.177),'waffle',n=17)
+                    oval((0,0,.075),(.058,.027,.177),'bunny',n=17)
                     oval((0,-.011,.079),(.034,.012,.143),'calico',n=15)
-                line([(0,-.099,.219),(.003*s,-.099,.208),(.011*s,-.098,.205),(.017*s,-.096,.208)],.00079,'ink',5)
+                if s<0:
+                    for j in range(6):
+                        x=-.068+.0039*j;z=.041-.0025*j
+                        line([(x-.0007,-.148,z+.003),(x,-.162,z),(x+.001,-.151,z-.004)],.00057,'sepia',5)
                 oval((s*.023,-.071,.173),(.066,.021,.034),'year',(.04,-.46*s,.16),n=13)
             oval((0,-.081,.173),(.024,.023,.026),'thread',n=12)
             gift_card((0,-.137,.097),(.932,0,.042),'ruth')
             line([(-.079,-.089,.123),(-.077,-.071,.142),(-.058,-.051,.166),(-.03,-.06,.178)],.001,'year',6)
     group('co_sewing_presents',(.477,6.856,.374))
     box((.477,6.856,.374),(.413,1.891,.748),'ink',0)
+
+
+def sewing_wall():
+    group('st_sewing_pinup')
+    with xf((.258,7.375,1.477),pi/2):
+        # Embroidery hoops, the cloth still caught under a brass screw.
+        for x,z,r in [(-.234,.047,.122),(.039,.149,.093),(.152,-.138,.161)]:
+            with xf((x,-.022,z),(pi/2,0,.071)):
+                hoop((0,0,0),r,.007,'burl',n=35)
+                hoop((0,0,.001),r-.011,.004,'brass',n=33)
+                box((-.002,r+.012,0),(.027,.017,.013),'brass',.002)
+                rod((-.02,r+.013,.001),(.029,r+.013,.001),.0034,'nickel',n=8)
+                if r>.15:
+                    def taut(u,v):
+                        a=u*tau
+                        return (r-.008)*v*cos(a),(r-.008)*v*sin(a),.0005*sin(a*12)*v
+                    surface('linen',taut,41,6,wrap=True)
+                    for k in range(3):
+                        t=k*1.61
+                        X=.074*cos(t);Y=.06*sin(t)
+                        line([(-.049,-.112,.002),(-.029,-.062,.0012),(X*.44,Y*.37-.021,.002),(X,Y,.002)],.0017,'felt',5)
+                        for j in range(9):
+                            a=j*tau/9
+                            oval((X+.023*cos(a),Y+.023*sin(a),.0024),(.037,.013,.0038),'tomato' if k!=1 else 'gum',rot=a,n=8)
+                        oval((X,Y,.003),(.023,.023,.005),'ginger',n=8)
+        # A used, twice-folded bodice piece. Chalk measurements at the dart.
+        with xf((-.478,-.032,-.018),(pi/2,-.083,0)):
+            def tissue(u,v):
+                return .317*(u-.5)*(.96-.22*C01((v-.438)/.243)),.496*(v-.5)-.053*u**6*v**3,.022*(1-v)**4+.003*sin(18*v+u)+.006*cos(12*u)
+            surface('tissue',tissue,19,29)
+            for u in [.13,.782]:
+                x,y,z=tissue(u,.973)
+                rod((x,y,-.028),(x,y,z+.008),.00091,'nickel',n=6)
+                oval((x,y,z+.006),(.008,.008,.008),'tomato',n=8)
+    group('st_sewing_valance')
+    # A short gathered net above the machine. Leave the sash and hardware alone.
+    rod((1.447,9.786,2.139),(3.072,9.786,2.139),.011,'burl')
+    for x in [1.473,3.051]:
+        rod((x,9.948,2.139),(x,9.783,2.139),.008,'brass')
+        oval((x,9.786,2.139),(.052,.052,.052),'burl',n=14)
+    def net(u,v):
+        a=107*u+.74*sin(8*u+v)
+        x=1.493+u*1.54+.009*sin(v*7+a*.11)
+        y=9.786+.033*sin(a)+.013*cos(2.1*a+u+v*2)+.014*sin(31*u+v)
+        z=2.148-(.214+.066*cos(4*pi*u)+.021*cos(16*u))*v+.013*sin(2*a+.72)*v
+        return x,y,z
+    surface('lace',net,126,14,(7.43,1.23),rev=True)
+    for t in [0,.107,.935,1]:
+        line([net(i/126,t) for i in range(127)],.0027,'linen',5)
+    # A cut bodice placed over the chair, opening towards the operator.
+    group('st_sewing_cutbodice')
+    with xf((2.042,8.612,0),-.36):
+        for s in [-1,1]:
+            def panel(u,v):
+                x=s*(.009+.161*u-.052*exp(-((v-.742)/.23)**2)*u**4+.024*v*v)
+                y=-.194+.397*v+.047*(1-u)**3*(1-v)**4
+                z=.511+.031*exp(-((v-.5)/.25)**2)+.017*sin(11*u+2*v+s)*(.78+.22*cos(v*17))+.022*sin(pi*u)
+                z-=.08*C01((v-.854)/.15)
+                return x,y,z
+            surface('calico',panel,16,22,(.621,1.357),rev=s<0)
+            line([panel(i/20,.045) for i in range(21)],.002,'wool',5)
+            line([panel(.026,i/20) for i in range(21)],.0018,'wool',5)
+    group('st_sewing_mending')
+    with xf((.536,6.806,.75),.408):
+        for i in range(7):
+            box((.004*cos(i),.002*i,.006+.011*i),(.185,.119,.011),'pages' if i%2 else 'ginger',.002,rot=.06*cos(i*3))
+        surface('tissueB',lambda u,v:((u-.5)*.181,(v-.5)*.12,.0778+.017*(u*(1-v))**4),10,6)
+        line([(-.034,.003,.08),(-.024,-.042,.081),(-.019,-.066,.074),(-.007,-.081,.022),(-.004,-.098,.002),(-.031,-.126,.002)],.0032,'linen',6)
 

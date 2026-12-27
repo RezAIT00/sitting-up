@@ -1,7 +1,7 @@
 """Round two. True relief in millimetres and the personal objects that carry the scene."""
 def struck_coin(j,x,y):
     import numpy as np
-    if 'wheat' not in mats:mat('wheat','7a4d36',.38,.66,'wheat',.0381)
+    if 'wheat' not in mats:mat('wheat','966948',.38,.36,'wheat',.0381)
     heights=np.load(MAPS/'die.npy')
     group('dy_penny_'+str(j),(x,y,.657775))
     with xf((x,y,.657775),pi/2+(.215 if j==1 else -.344)):
@@ -50,7 +50,7 @@ def struck_coin(j,x,y):
 
 def votive():
     mat('spun','be9a59',.27,.83,'spun',.127)
-    mat('stearin','e4cc91',.39)
+    mat('stearin','e4cc91',.39).name='up_stearin_thin'
     glow=mat('wickglow','ffad42',.35,em=.58)
     glow.name='up_wickglow_shade'
     tree=glow.node_tree
@@ -74,8 +74,8 @@ def votive():
             return r*cos(a),r*sin(a),.1506+.0043*v**3+.00052*sin(a*11)-.0038*v**14
         surface('stearin',pool,48,5,(1.7,.25),True,True)
         for a,l in [(-.28,.013),(-.36,.006),(1.9,.019)]:
-            line([(r*cos(a),r*sin(a),z) for r,z in [(.037,.153),(.042,.155),(.045,.155),(.046,.153),(.045,.151),(.044,.15-l)]],.0023,'stearin',8)
-            oval((.044*cos(a),.044*sin(a),.15-l),(.0056,.0053,.009),'stearin',n=7)
+            line([(r*cos(a),r*sin(a),z) for r,z in [(.037,.153),(.042,.155),(.045,.155),(.046,.153),(.045,.151),(.044,.15-l)]],.0021,'stearin',12)
+            oval((.044*cos(a),.044*sin(a),.15-l),(.0057,.0053,.008),'stearin',n=13)
     group('dy_candle_nana',(.565,3.111,.838))
     with xf((.565,3.111,.838)):
         def top(a):return .1305+.0019*sin(5*a)+.0024*sin(2*a+.4)+.00054*sin(11*a)
@@ -107,7 +107,16 @@ def votive():
                 return .923
             surface('wickglow',runnel,8,24,(.08,1),wrap=True,levels=[translucency(k/24) for k in range(25)])
         for a in [0,.18,.26,1.68,1.77,3.22,5.26]:
-            line([(cos(a)*r,sin(a)*r,z) for r,z in [(.019,-.036),(.021,-.023),(.023,-.004),(.022,0),(.018,.001),(.017,.008)]],U(.0016,.0033),'stearin',7)
+            # Pooled stearin at the collar, a narrowing strand and a soft bead
+            # a little off the vertical where it caught on the rolled rim.
+            width=U(.0016,.0033)
+            def over_lip(u,v):
+                i=round(v*10)
+                r,z,m=[(.019,-.037,.015),(.0194,-.035,1.1),(.0198,-.033,1.17),(.020,-.030,.72),(.0207,-.023,.58),(.0213,-.016,.71),(.0217,-.009,.96),(.023,-.004,1.12),(.022,0,1.26),(.018,.001,1.12),(.016,.007,.05)][i]
+                b=a+.044*sin(a*11+v*6.1)
+                d=width*m
+                return (cos(b)*(r+d*cos(tau*u))-sin(b)*d*sin(tau*u),sin(b)*(r+d*cos(tau*u))+cos(b)*d*sin(tau*u),z+.0003*sin(2*tau*u)*m)
+            surface('stearin',over_lip,12,10,(.123,.33),wrap=True)
         line([(0,0,.123),(.0007,.0002,.129),(.001,-.001,.134),(.002,-.002,.137),(.0031,-.002,.138)],.00105,'smoulder',8)
         oval((.0032,-.002,.138),(.0023,.003,.0037),'ink',n=8)
         for j in range(13):
@@ -259,30 +268,32 @@ def linen_press():
         detail=tree.nodes.new('ShaderNodeNormalMap')
         detail.inputs['Strength'].default_value=.89
         tree.links.new(tex.outputs[0],detail.inputs['Color']);tree.links.new(detail.outputs[0],bs.inputs['Normal'])
+    linen_extras()
     group('st_linen_stacks')
     # A space on the shelf at eye level interrupted the row of best sheets.
-    counts=[[3,0,2,0],[0,4,0,3],[4,2,0,0],[5,0,3,0],[0,2,0,2]]
+    counts=[[3,0,2,0],[0,5,0,3],[4,2,0,0],[5,0,4,0],[0,2,0,2]]
     for j,z in enumerate([.155,.555,.955,1.355,1.755]):
         for i,x in enumerate([5.036,5.542,6.105,6.635]):
             height=z; offset=U(-.018,.018);tilt=U(-.027,.032)
             for k in range(counts[j][i]):
-                h=U(.030,.047) if j!=3 else U(.029,.041)
-                x0=x+offset*k*.53+U(-.007,.007)
-                yp=.53+U(-.012,.015)
-                soft_stack((x0,yp,height+h*.5),U(.39,.457),U(.335,.38),h+.0035,'fold'+str((3*i+2*j+k)%6),tilt*k+U(-.027,.036))
+                h=U(.034,.071) if j!=3 else U(.029,.049)
+                x0=x+offset*k*.48+U(-.012,.012)
+                yp=.525+U(-.024,.022)
+                material=['towel0','towel1','towel2','waffle','washed','terry','fold2','fold3','fold5','linen'][(3*i+5*j+3*k)%10]
+                soft_stack((x0,yp,height+h*.5),U(.318,.444),U(.299,.379),h+.0055,material,tilt*k+U(-.065,.069))
                 height+=h
                 if i==0 and j==3 and k==1:
                     with xf((5.086,.707,height+.004),.23):
                         oval((0,0,0),(.086,.051,.021),'bone',n=18,p=.57)
                         box((0,.002,.002),(.035,.052,.019),'pages',.004)
-            if counts[j][i]==0 and (i,j)!=(1,3):
+            if counts[j][i]==0 and (i,j) not in [(1,3),(0,1)]:
                 # Storage cartons and bundles, sizes chosen for individual shelves.
                 if (i+j)%3==1:
                     with xf((x,.535,z),U(-.068,.041)):
                         for q in range(3):
                             with xf((-.133+q*.127,0,.065),(-pi/2,0,0)):
-                                lathe((0,0,-.163),[(0,0),(0,.052),(.01,.061),(.327,.063),(.34,.056),(.342,0)],['terry','waffle','wool'][q],28,.96)
-                                line([((.004+p*.00041)*cos(.197*p),(.004+p*.00041)*sin(.197*p),.179) for p in range(131)],.0044,['terry','waffle','wool'][q],5)
+                                lathe((0,0,-.163),[(0,0),(0,.052),(.01,.061),(.327,.063),(.34,.056),(.342,0)],['towel1','waffle','towel2'][(q+i+j)%3],28,.96)
+                                line([((.004+p*.00041)*cos(.197*p),(.004+p*.00041)*sin(.197*p),.179) for p in range(131)],.0044,['towel1','waffle','towel2'][(q+i+j)%3],5)
                 else:
                     with xf((x,.495,z),U(-.05,.06)):
                         w=U(.344,.419);h=U(.126,.246)

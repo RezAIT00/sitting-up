@@ -149,7 +149,9 @@ def bevel(d,b,q):
     bm.free();return res
 def box(p,d,k,b=.003,r=0,q=2):
     with at(p,r):
-        if max(d)<.049 or min(d)<.0052:q=1
+        if max(d)<.049 or min(d)<.0052:
+            if G.name in ('ac_phone','dy_fridge_door') and min(d)>.01:q=max(q,3)
+            else:q=1
         if room!='hall' and q<3 and (min(d)<.024 or max(d)<.124):
             q=1
             if b<.001 or min(d)<.0021:b=0
@@ -185,8 +187,8 @@ def grid(nx,ny,fn,k,wrap=False,rev=False,uvfn=lambda a,b:(a,b)):
             f.append(poly[::-1] if rev else poly);uv.extend(st[::-1] if rev else st)
     emit(v,f,k,True,uv)
 def lathe(p,profile,k,n=24,r=0,scale=(1,1),flute=0):
-    if room!='hall':
-        radius=max(r for _,r in profile)*max(scale)
+    radius=max(r for _,r in profile)*max(scale)
+    if room!='hall' and G.name not in ('dy_receiver','dy_fridge_door','dy_phone_cord','ac_clock_mantel') and not (G.name=='ac_machine' and radius>.008):
         n=min(n,6 if radius<.006 else 8 if radius<.011 else 12 if radius<.022 else 16 if radius<.042 else 24 if radius<.08 else n)
     with at(p,r):
         def pos(t,l):
@@ -202,13 +204,13 @@ def lathe(p,profile,k,n=24,r=0,scale=(1,1),flute=0):
         else:grid(n,len(profile)-1,pos,k,True,uvfn=lambda t,l:(t,l))
 def drum(p,rad,h,k,r=0,n=32,b=.001):
     b=min(b,rad*.25,h*.24);a=h*.5
-    if rad<.0101 or h<.002:
+    if (rad<.0101 or h<.002) and not (G.name=='ac_machine' and rad>.008):
         n=min(n,10 if rad<.012 else n)
         lathe(p,[(-a,.0001),(-a,rad),(a,rad),(a,.0001)],k,n,r)
         return
     lathe(p,[(-a,.0001),(-a,rad-b),(-a+b,rad),(a-b,rad),(a,rad-b),(a,.0001)],k,n,r)
 def ball(p,d,k,r=0,n=16):
-    if room!='hall':n=min(n,6 if max(d)<.015 else 8 if max(d)<.035 else 12 if max(d)<.066 else n)
+    if room!='hall' and G.name!='dy_fridge_door':n=min(n,6 if max(d)<.015 else 8 if max(d)<.035 else 12 if max(d)<.066 else n)
     lathe(p,[(d[2]*.5*sin(a),max(.00006,d[0]*.5*cos(a))) for a in [-pi/2+j*pi/(n//2) for j in range(n//2+1)]],k,n,r,(1,d[1]/d[0]))
 def rod(a,b,d,k,n=10):
     v=Vector(b)-Vector(a)
@@ -280,7 +282,8 @@ def clock(id,p,a,r):
         else:
             for i in range(12):
                 with at(r=(0,pi*i/6,0)):box((0,-.008,r*.81),(.009,.005,r*.15),'iron',.001)
-        ball((0,-.029,0),(.023,.016,.023),'gold')
+        if id=='mantel':pinion()
+        else:ball((0,-.029,0),(.023,.016,.023),'gold')
     for part,ratio,angle,off in [('hour',.55,0,.015),('minute',.82,0,.021),('second',.914,0,.026)]:
         with group('dy_clock_'+id+'_'+part,p,a):
             with at((0,-off,0),(0,angle,0)):
@@ -300,7 +303,7 @@ def chair(id,p,a,k='honey'):
         for j in range(-2,3):rod((.061*j,.179,.446),(.061*j,.214,.835),.016,k)
         rod((-.18,0,.17),(.18,0,.17),.022,k)
         if id in ('chair_2','chair_4'):
-            box((0,-.008,.47),(.399,.382,.044),'rose' if id=='chair_2' else 'sage',.019,q=5)
+            cushion(id)
             for side in [-1,1]:
                 tube([(.166*side,.121,.471),(.196*side,.193,.46),(.162*side,.212,.443),(.16*side,.219,.372)],.0034,'lace',5)
         if id=='chair_1':garment('knit')
@@ -382,9 +385,7 @@ def living():
     p,d,w,h=furniture('fireplace')
     with group('st_fireplace',p,pi/2):
         mantel_details()
-        box((0,.055,1.935),(1.377,.333,1.421),'cream',.013)
-        box((0,.036,.606),(w-.095,d-.12,1.212),'cream',.007)
-        box((0,-.143,.387),(.987,.038,.762),'shadow',.012)
+        chimney()
         for i in [-1,1]:
             box((i*.589,-.154,.578),(.172,.114,1.108),'bone',.008)
         box((0,-.119,1.121),(1.38,.115,.157),'cream')
@@ -392,8 +393,7 @@ def living():
         box((0,-.265,1.193),(w-.035,.114,.029),'walnut',.008)
         box((0,-.249,1.17),(w-.074,.084,.022),'walnut',.006)
         box((0,-.204,.039),(1.442,.488,.078),'cast',.011)
-        for j in range(9):rod((-.39+.098*j,-.286,.063),(-.39+.098*j,-.286,.312),.015,'iron')
-        rod((-.44,-.286,.312),(.44,-.286,.312),.024,'iron')
+        # Old front bars were too far from the real grate.
         box((0,-.176,1.291),(.398,.097,.082),'walnut',.014)
         drum((0,-.203,1.416),.155,.054,'walnut',(pi/2,0,0),48,.01)
         clock('mantel',(0,-.234,1.416),0,.113)
@@ -423,7 +423,7 @@ def living():
             upholstery(couch,w,d,h,k)
     table('end',(3.84,1.11,0),.61,.612,.584)
     with group('st_lamp',(3.84,1.11,.584)):
-        lathe((0,0,0),[(0,.1),(.028,.113),(.079,.083),(.196,.136),(.28,.114),(.361,.045),(.39,.067),(.42,.023)],'teal',40)
+        table_base()
         drum((0,0,.49),.019,.172,'gold')
         with group('la_lamps_2',(0,0,.636)):ball((0,0,0),(.066,.066,.09),'bulb')
         lightshade((0,0,.636),.243,.312,True)
@@ -448,8 +448,8 @@ def kitchen():
         with group('dy_fridge_door',(.371,-.292,.077)):
             with at((-.371,.292,-.077)):
                 box((0,-.321,.88),(.766,.108,1.627),'enamel',.051,q=6)
-                rod((-.303,-.428,.863),(-.303,-.428,1.173),.034,'chrome')
-                for z in [.86,1.17]:rod((-.303,-.42,z),(-.303,-.36,z),.043,'chrome')
+                rod((-.303,-.428,.863),(-.303,-.428,1.173),.034,'chrome',24)
+                for z in [.86,1.17]:rod((-.303,-.42,z),(-.303,-.36,z),.043,'chrome',24)
                 fridge_door()
                 for x,z,col in [(.24,1.012,'yellow'),(-.045,1.335,'teal')]:
                     drum((x,-.389,z),.019,.019,col,(pi/2,0,0))
@@ -508,7 +508,7 @@ def kitchen():
         telephone()
     if 'kitchen_detail' in globals():kitchen_detail()
 
-for module in ['detail','hall','kitchen','living','tailor','visitors','parlor','atlas','round3']:
+for module in ['detail','hall','kitchen','living','tailor','visitors','parlor','atlas','round3','bag','grate','touch','turning']:
     path=here/(module+'.py')
     if path.exists():exec(compile(path.read_text(encoding='utf-8-sig'),str(path),'exec'))
 for room in (args or ['hall','kitchen','living']):
@@ -537,7 +537,7 @@ for room in (args or ['hall','kitchen','living']):
                 ob.parent=parent;ob.location=ob.location-parent.location
     tris=sum(sum(len(f)-2 for f in batch.f) for batch in groups.values())
     print('DOWN',room,len(groups),'objects',tris,'tris',len(mats),'materials',flush=True)
-    dest=((here/'try') if os.getenv('DOWN_TRIAL') else root/'blender'/'publish')/(room+'.blend')
+    dest=((root/'review'/'DOWN'/'work'/'try') if os.getenv('DOWN_TRIAL') else root/'blender'/'publish')/(room+'.blend')
     dest.parent.mkdir(exist_ok=True)
     temp=dest.with_suffix('.down.blend')
     bpy.ops.wm.save_as_mainfile(filepath=str(temp),compress=True,relative_remap=True)

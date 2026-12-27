@@ -35,7 +35,7 @@ def fridge_door():
             box((0,0,0),(.112,.013,.049),'teal',.005)
             label((0,-.007,0),.099,.028,cut)
     for i in range(5):
-        ball((-.206+sin(i*3)*.016,-.391,1.274+i*.012),(.024,.023,.025),'red')
+        ball((-.206+sin(i*3)*.016,-.391,1.274+i*.012),(.024,.023,.025),'red',n=18)
     for z in [.86,1.17]:
         box((-.303,-.373,z),(.071,.014,.081),'chrome',.006)
     with at((.252,-.376,1.606)):
@@ -164,16 +164,20 @@ def handset_cord():
     dist=[0]
     for a,b in zip(center,center[1:]):dist.append(dist[-1]+(a-b).length)
     points=[];j=0;axis=Vector((1,0,0))
-    for i in range(1261):
-        u=i/1260;d=dist[-1]*u
+    # 16 samples a turn beside the handset and return jack. Keep the
+    # same suspended length, using fewer samples on the long low loop.
+    for i in range(2101):
+        t=i/2100
+        u=t-.034*sin(tau*t)
+        d=dist[-1]*u
         while j<len(dist)-2 and dist[j+1]<d:j+=1
         p=center[j].lerp(center[j+1],(d-dist[j])/(dist[j+1]-dist[j]))
         v=(center[j+1]-center[j]).normalized()
         y=v.cross(axis).normalized();axis=y.cross(v).normalized()
-        a=tau*(201*u+3.8*sin(5*u))
+        a=tau*(161*u+1.3*sin(5*u))
         p.x+=.021*sin(28*u)*exp(-((u-.48)/.079)**2)
         points.append(p+.0086*min(1,u*60,(1-u)*60)*(cos(a)*axis+sin(a)*y))
-    tube(points,.00242,'yellow',4)
+    tube(points,.00242,'yellow',5)
     rod((0,0,.005),(0,0,-.023),.012,'yellow')
     rod((.139,.061,-.006),(.139,.061,-.037),.012,'yellow')
 def range_trim():

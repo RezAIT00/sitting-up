@@ -1,0 +1,9 @@
+[
+ {
+  "chapter": 3,
+  "size": "1920x1080",
+  "out": "review/DOWN/fall.png",
+  "js": "(async()=>{const c=__game.ctx,drive=await import('/game/src/scares/test/drive.js');const seen=[];const audit=setInterval(()=>{const m=c.scene.getObjectByName('fx_sinking');if(!m?.visible)return;const w=m.morphTargetInfluences;if(!w)return;seen.push([c.time.now,w.reduce((v,b,i)=>v+b*i,0),m.position.toArray(),m.rotation.y])},40);let r;try{r=await drive.strip(c,'kitchen_chair',{phase:'empty',before:.64,first:.58,second:1.322,third:2.12,max:25})}finally{clearInterval(audit)}return {r,poses:seen.length,start:seen[0],moving:seen.find(x=>x[1]>0),end:seen.at(-1)}})()",
+  "afterTimeout": 55
+ }
+]

@@ -41,7 +41,7 @@ HOUSE: `shell.blend` may hold the whole house; walls between two rooms are fine 
 ## Materials
 One Principled BSDF per material. Into it only Image Texture nodes (normal through a Normal Map node) or plain numbers. The easy way, does it all right:
 ```python
-import sys; sys.path.append(r"D:/demos/sitting-up/blender/light"); import sitmat
+import sys; sys.path.append("blender/light"); import sitmat
 m = sitmat.make("m_hall_wallpaper", col="tex/wp_col.png", rgh="tex/wp_rgh.png", nrm="tex/wp_nrm.png",
                 met=0.0, macro="tex/wp_macro.png")      # numbers or files; all but col optional
 ```

@@ -1,6 +1,7 @@
 import { Vector3, Quaternion } from 'three';
 import { trace, amp, clamp, roomReturn } from './acoustics.js';
 import { roomColor, shockChain, fallout, memoryDeck } from './detail.js';
+import { proximity, handled } from './foley.js';
 import { wireHouse } from './house.js';
 
 const bankURL=new URL('../../assets/sound/',import.meta.url);
@@ -33,7 +34,7 @@ function masterChain(ac, offline) {
   limiter.curve=curve;
   limiter.oversample='2x';
   voice.connect(cloth);
-  const shock=shockChain(ac,effects,cloth,curve);
+  const shock=shockChain(ac,effects,cloth,curve,closeBreath);
   cloth.connect(master);
   closeBreath.connect(master);
   master.connect(limiter).connect(ac.destination);
@@ -54,7 +55,10 @@ export async function init(ctx) {
 // Also accepts an OfflineAudioContext for the listening print and regression tests.
 export function createMixer(ctx,ac,bank,offline=false) {
   const {master,effects,voice,shock,stream,cover,closeBreath}=masterChain(ac,offline);
-  const verb=roomReturn(ac,ctx.plan,effects);
+  if(offline)ctx.audioMonitor?.buses?.(voice,effects,closeBreath);
+  const wet=ac.createGain(), roomFloor=ac.createGain();
+  wet.connect(effects);roomFloor.connect(effects);
+  const verb=roomReturn(ac,ctx.plan,wet);
   const color=roomColor(ac);
   color.output.connect(effects);
   shock.send.connect(verb.input);
@@ -72,9 +76,61 @@ export function createMixer(ctx,ac,bank,offline=false) {
   settings();
   ctx.events.on('settings',settings);
   const underSheet={her_breath_far:'her_breath_sheet',you_breath_held:'you_breath_sheet'};
-  let covered=false,behindUntil=-1;
+  let covered=false,behindUntil=-1,finale=false,feet=null,tube=null,bath=false;
+  // Cut the reflections first. A thread of house air stays under the blackout.
+  function cutRoom(duration,air=0,floor=air){
+    const t=ac.currentTime;
+    for(const [bus,target] of [[wet,air],[roomFloor,floor]]){
+      const g=bus.gain;
+      g.cancelAndHoldAtTime(t);
+      g.linearRampToValueAtTime(target,t+.009);
+      g.setValueAtTime(target,t+duration-.008);
+      g.linearRampToValueAtTime(1,t+duration);
+    }
+  }
+  let stairFrame=-1;
+  const ballast=()=>ctx.P(4.8,8,5);
   ctx.events.on('scare',({id,phase})=>{
-    if(id==='mirror_finale') behindUntil=phase==='behind'?ac.currentTime+1.9:-1;
+    if(id==='bath_face'){
+      if(phase==='hit'){cutRoom(.2);bath=true;}
+      if(phase==='tube_on' || phase==='end' || phase==='start'){
+        tube?.stop(.024);
+        if(tube && phase==='tube_on')play('tube_restart',{at:ballast()});
+        tube=null;bath=false;
+      }
+    }
+    if(id==='stairs_mirror'){
+      // If he lingered before looking, the earlier duck on the climb may have expired.
+      if(phase==='glass')duck(7,4);
+      if(phase==='still')cutRoom(.5,0,1);
+      if(phase==='hit')stairFrame=ctx.time.frame;
+    }
+    if(id==='feet'){
+      feet=phase;
+      if(phase==='hit'){
+        stop('you_breath_held',.012);
+        silence(1.24,{keep:['wet_foot']});
+        cutRoom(1.18);
+      }
+      if(phase==='nobody')cutRoom(1.18,0,.72);
+    }
+    if(id==='caught' && (phase==='wrong'||phase==='black')){
+      const black=phase==='black';
+      for(const s of active) if(!s.loop) s.handle.stop(.009);
+      cutRoom(black?1.2:.21,black?amp(-9.5):0);
+      if(black){
+        silence(1.2,{keep:['her_breath_ear_L']});
+        play('cloth_black',{delay:.165});
+      }
+    }
+    if(id==='mirror_finale'){
+      finale=phase!=='end';
+      behindUntil=phase==='behind'?ac.currentTime+1.9:-1;
+      if(phase==='still'){
+        for(const s of active) if(!s.loop) s.handle.stop(.016);
+        cutRoom(1.5);
+      } else if(phase==='behind')play('hit_reflection');
+    }
   });
   ctx.events.on('sheet:over',({on})=>{covered=on;cover(on);});
   function load(file) {
@@ -95,6 +151,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
   // Prioritize opening and high impact cues. A play request jumps the queue on a cold cache.
   const files=Object.entries(bank).sort(([a],[b])=>priority(a)-priority(b)).flatMap(([,s])=>s.files);
   function priority(id) {
+    if (/^(hit_(caught|mirror_stairs|cloth_face)|tube_)/.test(id)) return -1;
     if (/^(door_|phone_buzz|clock_|room_tone|wind|fridge|furnace|step_wood)/.test(id)) return 0;
     if (/^(hit_|phone_bell_|voice_|penny_)/.test(id)) return 1;
     return 2;
@@ -122,7 +179,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
     if (s.side) {
       const at=ear.clone().addScaledVector(right,.105*s.side).addScaledVector(front,-.04);
       setXYZ(s.pan,'position',at,now);
-      if(s.contact) s.contact.pan.value=.79*s.side;
+      if(s.contact) s.contact.pan.value=(s.id==='hit_caught' ? .39 : .79)*s.side;
       return;
     }
     if (!s.at) return;
@@ -137,7 +194,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
       const delta=s.xyz.copy(p.position).sub(ear).normalize();
       smooth(s.pan.pan,delta.dot(right)*.61,now,slew);
     } else setXYZ(s.pan,'position',p.position,now,slew);
-    smooth(s.path.gain,p.gain,now,slew);
+    smooth(s.path.gain,p.gain*proximity(s.id,at,ctx.player,ctx.nana),now,slew);
     smooth(s.filter.frequency,Math.min(p.freq,ac.sampleRate*.48),now,slew);
     if (s.send) smooth(s.send.gain,s.strike?Math.max(.61,p.wet*.57):p.wet,now,slew);
   }
@@ -145,7 +202,8 @@ export function createMixer(ctx,ac,bank,offline=false) {
     const now=ac.currentTime;
     let level=1;
     for (const q of quiet) {
-      if (s.def.aftershock || q.end<=now || q.keep.has(s.id) || q.keep.has(s.bus)) continue;
+      // When he looks down immediately, the penny's hush may still be active at the heel.
+      if (s.def===bank.wet_heel || s.id==='hit_reflection' || s.def.aftershock || q.end<=now || q.keep.has(s.id) || q.keep.has(s.bus)) continue;
       if (q.duck && (s.def.bus==='hit'||s.bus==='hit'||s.bus==='voice')) continue;
       level=Math.min(level,q.gain);
     }
@@ -153,8 +211,8 @@ export function createMixer(ctx,ac,bank,offline=false) {
     s.gate=level;
     smooth(s.hush.gain,level,now,immediate?0:level<1 ? .009 :.13);
   }
-  function dim(seconds,gain,keep=[],duck=false) {
-    quiet.push({end:ac.currentTime+seconds,gain,keep:new Set(keep),duck});
+  function dim(seconds,gain,keep=[],duck=false,owner=null) {
+    quiet.push({end:ac.currentTime+seconds,gain,keep:new Set(keep),duck,owner});
     active.forEach(s=>gate(s));
   }
   function duck(db,secs) {
@@ -166,6 +224,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
   }
   function finish(s) {
     if (!active.delete(s)) return;
+    if (s.bus==='voice') for(const q of quiet) if(q.owner===s) q.end=ac.currentTime;
     if (loops.get(s.id)===s) loops.delete(s.id);
     for (const node of s.nodes) node.disconnect();
     s.resolve();
@@ -184,7 +243,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
       // A calibrated trace of the live room survives hush. It still follows master/effects/mute.
       const threshold=ac.createGain();
       threshold.gain.value=amp(-62.8-s.def.rmsDb);
-      src.connect(threshold).connect(effects);
+      src.connect(threshold).connect(roomFloor);
       s.nodes.push(threshold);
     }
     const when=Math.max(ac.currentTime,s.when);
@@ -195,7 +254,8 @@ export function createMixer(ctx,ac,bank,offline=false) {
     if(s.edge){
       // Couple the first 9 ms directly to the ear. After the contact, fold in head
       // shadow and room reflections without shifting the leading peak to a vowel.
-      const edge=s.edge.gain, body=s.id==='hit_caught' ? .52 : s.pan ? .69 : .62;
+      if(s.id==='hit_caught' || s.id==='hit_mirror_stairs')shock.contact(when,s.rate);
+      const edge=s.edge.gain, body=s.id==='hit_caught' ? .63 : s.pan ? .69 : s.id==='hit_mirror_stairs' ? .695 : .62;
       edge.value=s.pan ? 1.53 : .98;
       edge.setValueAtTime(edge.value,when+.0085/s.rate);
       edge.linearRampToValueAtTime(body,when+.012/s.rate);
@@ -205,6 +265,10 @@ export function createMixer(ctx,ac,bank,offline=false) {
         s.distant.gain.linearRampToValueAtTime(.23,when+.035/s.rate);
       }
     }
+    // Phone alerts and nearby clocks should never compete with a voice on the machine.
+    // Stop the duck with the tape, even if the player presses the button a second time.
+    if(s.bus==='voice' && s.at && !s.loop)dim(when-ac.currentTime+buffer.duration/s.rate,amp(-7),[],true,s);
+    if(offline)ctx.audioMonitor?.start?.(s,when,buffer);
     src.start(when,offset);
     if (s.hold) {
       const end=when+s.hold;
@@ -233,7 +297,20 @@ export function createMixer(ctx,ac,bank,offline=false) {
     // Short sync takes follow the two independent cloth movements.
     // Preserve the public cue for hush and handle.move while selecting the slab recording.
     const onSlab=opts.at?.y<-.2 && /^(penny_drop|penny_roll|penny_settle)$/.test(id);
-    const take=(covered && underSheet[id]) || (onSlab ? id+'_concrete' : id);
+    const stowing=id==='card_take' && !opts.at && ctx.story?.cardUp===false;
+    // Picking up the card and opening it can arrive in the same game tick.
+    if(id==='card_take' && !stowing && !opts.at){
+      for(const s of active)if(s.id===id && !s.stopping && s.at && Math.abs(s.when-ac.currentTime)<.05)return s.handle;
+    }
+    // The robot and the held use key can both report one locked knob.
+    if(id==='door_rattle' && opts.at && !opts.delay && !opts.delayMs){
+      for(const s of active){
+        if(s.id===id && !s.stopping && Math.abs(s.when-ac.currentTime)<.075 &&
+           s.at?.distanceTo?.(opts.at)<.03)return s.handle;
+      }
+    }
+    const peel=feet==='heel' && id==='wet_foot';
+    const take=peel ? 'wet_heel' : (covered && underSheet[id]) || (onSlab ? id+'_concrete' : stowing?'card_stow':id);
     const def=bank[take];
     if (!def) {
       if (!warned.has(id)) {console.warn('[sound] unknown cue',id); warned.add(id);}
@@ -249,7 +326,10 @@ export function createMixer(ctx,ac,bank,offline=false) {
     const idx=Number.isInteger(opts.take) && def.files[opts.take] ? opts.take : variant(take,def.files.length);
     const file=def.files[idx], bus=opts.bus||def.bus, rate=clamp(opts.rate??1,.33,3);
     let duration=def.durations[idx]/rate;
-    const delay=Math.max(0,opts.delayMs!=null?opts.delayMs/1000:opts.delay||0);
+    // The stair portrait is lit during this frame. Allow that frame to reach the
+    // display. Schedule on the sample clock so a busy render cannot add another frame.
+    const portrait=id==='hit_mirror_stairs' && stairFrame===ctx.time.frame;
+    const delay=Math.max(0,opts.delayMs!=null ? opts.delayMs/1000 : opts.delay??(portrait ? .034 : 0));
     const behind=def.side && behindUntil>ac.currentTime+delay;
     if (behind) duration=Math.min(duration,1.23,behindUntil-ac.currentTime-delay);
     if (muted || (!unlocked && !loop && ac.state!=='running')) {
@@ -265,10 +345,14 @@ export function createMixer(ctx,ac,bank,offline=false) {
     filter.type='lowpass';
     filter.Q.value=-3;
     filter.frequency.value=clamp(19000/(1+9*s.muffle),300,ac.sampleRate*.48);
-    level.gain.value=def.gain*(opts.gain??1);
+    // The reflected face has already hit. Glass shedding from the frame is its tail.
+    // A basement blackout flips the bulb just before the sheet hits the floor.
+    const blackout=id==='bulb_flicker' && (feet==='heel' || feet==='gone');
+    const trim=blackout ? .115 : id==='penny_lay' ? .41 : finale && id==='hit_glass_crack' ? .29 : 1;
+    level.gain.value=def.gain*(opts.gain??1)*trim;
     level.connect(filter).connect(path).connect(hush);
     const breathing=/^(?:her|you)_(?:breath|gasp|blow|sigh)/.test(id);
-    const to=strike || def.aftershock ? shock.impact : id==='room_tone' ? color.input :
+    const to=id==='hit_sheet_over' ? shock.palm : strike || def.aftershock ? shock.impact : id==='room_tone' ? color.input :
       breathing ? closeBreath : (bus==='voice'||def.bus==='voice'?voice:effects);
     if (strike) {
       s.edge=ac.createGain();
@@ -312,6 +396,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
       stop(fade=.024) {
         if (s.stopping || !active.has(s)) return;
         s.stopping=true;
+        if(offline)ctx.audioMonitor?.stop?.(s,ac.currentTime+Math.max(0,fade));
         if (!s.src) return finish(s);
         const now=ac.currentTime,end=now+Math.max(0,fade);
         level.gain.cancelAndHoldAtTime(now);
@@ -323,7 +408,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
         if (!s.stopping) smooth(level.gain,Math.max(0,v)*def.gain,ac.currentTime,fade/3);
       },
       move(v) {
-        if (s.pan && v) { s.at=v; locate(s); }
+        if (s.pan && v && !s.stopping && active.has(s)) { s.at=v; locate(s); }
       }
     };
     s.handle=handle;
@@ -332,11 +417,26 @@ export function createMixer(ctx,ac,bank,offline=false) {
     if (loop) loops.set(id,s);
     if (buffers.has(file)) begin(s,buffers.get(file));
     else load(file).then(b=>begin(s,b));
+    // Attach the secondary contacts to GAME's authored hand cues.
+    if(id==='torch_click')play('torch_rattle',{delay:delay+.071,gain:.66});
+    if(id==='sheet_throw')play('sheet_frame',{at:opts.at,delay:delay+.31,gain:.84});
+    if(id==='photo_down')play('frame_wood',{at:opts.at,delay:delay+.11,gain:.93});
+    if(id==='penny_lay')play('coin_skin',{at:opts.at,delay:delay+.382,gain:1.25});
+    // Only the full impact trips the tube. The quiet return to the bathroom has no flash.
+    if(bath && id==='hit_cloth_face' && (ctx.lights?.goal?.('bath','lamps')??1)>0){
+      bath=false;
+      tube=play('tube_drop',{at:ballast()});
+    }
+    if(feet==='shadow' && id==='you_breath_held'){
+      // The player bends for 1.3 s. Leave the last fraction of the descent empty.
+      level.gain.setValueAtTime(level.gain.value,t+.81);
+      level.gain.linearRampToValueAtTime(0,t+1.055);
+    }
     const response=fallout[id];
     if (response) {
       const [tail,after,earIndex]=response;
       shock.ring(s.when,side ? Number(side>0) : earIndex);
-      play(tail,{at:opts.at,delay:delay+after,gain:opts.gain??1});
+      play(tail,{at:opts.at,delay:delay+after,gain:(opts.gain??1)*trim});
     }
     return handle;
   }
@@ -360,7 +460,12 @@ export function createMixer(ctx,ac,bank,offline=false) {
     stopAll(.035);
     bags.clear();
     shock.clear();
-    covered=false;behindUntil=-1;
+    for(const bus of [wet,roomFloor]){
+      bus.gain.cancelScheduledValues(ac.currentTime);
+      bus.gain.setValueAtTime(1,ac.currentTime);
+    }
+    tube=null;bath=false;feet=null;stairFrame=-1;
+    covered=false;behindUntil=-1;finale=false;
     cover(false);
     if (paused) {paused=false; if (unlocked && !frozen) unlock();}
     house.reset(chapter);
@@ -384,7 +489,7 @@ export function createMixer(ctx,ac,bank,offline=false) {
     for (const s of active) if (s.pan && (s.side||refresh)) locate(s);
     house.update(dt);
   }
-  return {play,loop,stop,stopAll,playMemory:memoryDeck(ctx,play),duck,silence,ready,unlock,update,reset,stream,dread:house.dread,
+  return {foley:handled,play,loop,stop,stopAll,playMemory:memoryDeck(ctx,play),duck,silence,ready,unlock,update,reset,stream,dread:house.dread,
     duration:id=>bank[id]?.durations[0]||0,
     get latencyMs(){return 1000*((ac.outputLatency||0)+(ac.baseLatency||0)+128/ac.sampleRate);},
     info:()=>({state:ac.state,loaded:buffers.size,active:[...active].filter(s=>!s.stopping).map(s=>s.id),errors,missing:[...warned]})};

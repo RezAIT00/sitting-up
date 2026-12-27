@@ -1,0 +1,31 @@
+[
+  {
+    "out": "review/nana/r5-card.png",
+    "size": "1536x960",
+    "chapter": 2,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});__game.ctx.body.caught(null);__game.ctx.nana.setMode('bed');__game.ctx.nana.show(true);const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[1.85,2.9,4.45],\"yaw\":178,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);h.hold('card');h.update(.64);h.card.side(1);h.update(.61);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}",
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "out": "review/nana/r5-sleeve.png",
+    "size": "1536x960",
+    "chapter": 2,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});__game.ctx.body.caught(null);__game.ctx.nana.setMode('bed');__game.ctx.nana.show(true);const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.3,1.26,1.58],\"yaw\":90,\"pitch\":-4,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.lights.set('hall','lamps',1);c.lights.snap();c.story.phone.draw();h.hold('phone');h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}",
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "out": "review/nana/r5-cuffs.png",
+    "size": "1536x960",
+    "chapter": 2,
+    "fresh": false,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});__game.ctx.body.caught(null);__game.ctx.nana.setMode('bed');__game.ctx.nana.show(true);const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.181,1.61],\"yaw\":270,\"pitch\":-31,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',.34);h.act('cover',.34,{id:'mirror_hall',target:c.objects.pos('mirror_hall')});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}",
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "out": "review/nana/r5-penny.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});__game.ctx.body.caught(null);__game.ctx.nana.setMode('bed');__game.ctx.nana.show(true);const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.754,2.312,3.968],\"yaw\":193,\"pitch\":-74,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('penny',.917,{id:'penny_1'});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}",
+    "query": "engine=next&cotton=5"
+  }
+]

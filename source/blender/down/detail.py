@@ -1,33 +1,17 @@
 palette.update({'pressed_glass':('e7e9e3',.021,0,.64),'cellophane_plastic':('fff7e4',.107,.28,.19),'boots_wet':('404333',.28),'vase':('d4bd90',.23),'apple':('dd5229',.4),'glasses':('56483b',.22,.44),'spoon':('956646',.47),'throw':('928373',.87),
 'bulb':('ffdda1',.35),'fox_decal':('895f36',.8),'scarf':('853733',.91),'mirror':('e7eeee',.045,1),'water_wet':('3d3028',.105,.41,.56),'blanket':('796148',.82)})
 def scan(source,obj,k,pos,r=0,sc=1,glass=False):
-    folder=Path('D:/Blender Videos/backyard-pov/assets/ph')/source
-    with bpy.data.libraries.load(str(next(folder.glob('*.blend'))),link=False) as (src,dst):dst.objects=[obj]
-    ob=dst.objects[0]
-    mesh=ob.data
-    # Collapse only the source scans with dense hidden surfaces, before moving
-    # their origin. Preserve the original material groups and UV islands.
-    if room!='hall' and k in ('apple','spoon','glasses','throw'):
-        bpy.context.collection.objects.link(ob)
-        dec=ob.modifiers.new('Small prop','DECIMATE')
-        dec.ratio={'apple':.216,'spoon':.235,'glasses':.33,'throw':.35}[k]
-        dec.use_collapse_triangulate=True
-        deps=bpy.context.evaluated_depsgraph_get()
-        clean=bpy.data.meshes.new_from_object(ob.evaluated_get(deps),preserve_all_data_layers=True,depsgraph=deps)
-        ob.modifiers.clear();ob.data=clean
-        bpy.data.meshes.remove(mesh)
-        mesh=clean
-    rot=transform(r=r)
-    points=[rot @ (v.co*sc) for v in mesh.vertices]
-    center=Vector([.5*(min(v[i] for v in points)+max(v[i] for v in points)) if i<2 else min(v[i] for v in points) for i in range(3)])
-    verts=[v-center+Vector(pos) for v in points]
-    for part in range(2 if glass else 1):
-        polys=[p for p in mesh.polygons if not glass or p.material_index==part]
-        if not polys:continue
-        uv=mesh.uv_layers.active.data
-        emit(verts,[tuple(p.vertices) for p in polys],k if not part else 'glass',True,[tuple(uv[l].uv) for p in polys for l in p.loop_indices])
-    bpy.data.objects.remove(ob,do_unlink=True)
-    bpy.data.meshes.remove(mesh)
+    # The CC0 cache has local-space positions, polygon loops and the original
+    # UVs. Nothing links back to the scan collection or its Blender project.
+    with np.load(here/'scans.npz',allow_pickle=False) as data:
+        rot=transform(r=r)
+        points=[rot @ (Vector(v)*sc) for v in data[obj+'_positions']]
+        center=Vector([.5*(min(v[i] for v in points)+max(v[i] for v in points)) if i<2 else min(v[i] for v in points) for i in range(3)])
+        verts=[v-center+Vector(pos) for v in points]
+        sizes=data[obj+'_sizes'];indices=data[obj+'_faces'].tolist()
+        ends=np.cumsum(sizes)
+        faces=[tuple(indices[end-size:end]) for end,size in zip(ends,sizes)]
+        emit(verts,faces,k,True,data[obj+'_uv'].tolist())
 def portrait(index,w,h,y):
     col=index%3;row=2-index//3
     l=.018;u=.982
@@ -52,9 +36,12 @@ def rimbox(p,w,h,rail,material='walnut'):
     with at(p):frame(w,h,rail,rail*.88,material)
 def lightshade(p,radius,h,fringe=False):
     with at(p):
-        lathe((0,0,0),[(-h*.5,radius),(-h*.48,radius),(-h*.21,radius*.79),(h*.31,radius*.59),(h*.5,radius*.55)],'shade',96,flute=.045)
+        if room=='living':
+            path=[(-h*.5,radius),(-h*.48,radius),(-h*.4,radius*.918),(-h*.26,radius*.806),(-h*.1,radius*.714),(.045*h,radius*.644),(.195*h,radius*.598),(.31*h,radius*.572),(.5*h,radius*.55)]
+        else:path=[(-h*.5,radius),(-h*.48,radius),(-h*.21,radius*.79),(h*.31,radius*.59),(h*.5,radius*.55)]
+        lathe((0,0,0),path,'shade',96,flute=.045)
         for z,r in [(-h*.5,radius),(h*.5,radius*.55)]:
-            tube([(r*(1+.045*cos(12*tau*j/96))*cos(tau*j/96),r*(1+.045*cos(12*tau*j/96))*sin(tau*j/96),z) for j in range(97)],.0036,'bronze',5)
+            tube([(r*(1+.045*cos(12*tau*j/96))*cos(tau*j/96),r*(1+.045*cos(12*tau*j/96))*sin(tau*j/96),z) for j in range(97)],.0025 if room=='living' else .0036,'lace' if room=='living' else 'bronze',5)
         if fringe:
             for j in range(144):
                 a=tau*j/144;r=radius*(1+.045*cos(a*12))

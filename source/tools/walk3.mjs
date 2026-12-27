@@ -1,5 +1,6 @@
 // CHECK: one room as a walker sees it: five pictures from eye height (58 degrees), three from 30 cm, a real photo beside them.
 //   node tools/walk3.mjs nana hall          pictures and sheet: review/CHECK/walk3/<room>/ and <room>.jpg
+//   node tools/walk3.mjs landing:2,5 bath:1,4   only these places (1 to 5 from walking height, 6 to 8 close), one sheet: review/CHECK/walk3/worst.jpg
 //   node tools/walk3.mjs --watch            waits for every room whose final light lands and does it by itself
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { ROOT } from './serve.mjs';
 const J = JSON.stringify, V = { // [from the eye x5], [close x3]
@@ -10,16 +11,20 @@ const J = JSON.stringify, V = { // [from the eye x5], [close x3]
   bath: [[{ from: 'door' }, { at: '6.0,7.1', to: 'toilet' }, { at: '5.6,9.3', to: 'door:bath' }, { near: 'mirror:bath', dist: 1.1 }, { at: '5.5,7.4', to: 'bathtub' }], [{ near: 'sink' }, { near: 'bathtub' }, { near: 'window:bath_n', dist: .4 }]],
   living: [[{ from: 'door' }, { from: 'nw' }, { at: '3.7,2.2', to: 'fireplace' }, { at: '2.5,3.4', to: 'sofa' }, { at: '2.3,2.2', to: 'armchair' }], [{ near: 'sofa' }, { near: 'tv' }, { near: 'clock:mantel' }]],
   sewing: [[{ from: 'door' }, { from: 'sw' }, { at: '3.3,8.4', to: 'single_bed' }, { at: '2.2,7.6', to: 'dress_form' }, { near: 'mirror:cheval', dist: 1.4 }], [{ near: 'sewing_table' }, { near: 'dress_form' }, { near: 'single_bed' }]],
-  closet: [[{ from: 'door' }, { at: '5.2,1.3', to: '6.6,0.5,4.3' }, { at: '5.4,2.1', to: 'door:closet' }, { at: '6.5,0.9', to: '4.9,0.8,4.2' }, { at: '5.3,1.3', yaw: -90, pitch: -25 }], [{ at: '5.5,0.95,4.3', to: '5.6,0.5,4.2' }, { at: '6.0,0.9,4.0', to: '6.2,0.5,3.9' }, { near: 'door:closet', dist: .35 }]],
+  closet: [[{ from: 'door' }, { at: '5.2,1.3', to: '6.6,0.5,4.3' }, { at: '5.4,2.1', to: 'door:closet' }, { at: '6.05,1.05', to: '4.9,0.8,4.2' }, { at: '5.3,1.3', yaw: -90, pitch: -25 }], [{ at: '5.5,0.95,4.3', to: '5.6,0.5,4.2' }, { at: '6.0,0.9,4.0', to: '6.2,0.5,3.9' }, { near: 'door:closet', dist: .35 }]],
   basement: [[{ from: 'door' }, { from: 'middle' }, { at: '3.0,1.6', to: 'fusebox' }, { at: '2.6,3.0', to: 'furnace' }, { at: '1.6,2.0', to: '6.4,3.6,-1.2' }], [{ near: 'fusebox' }, { near: 'furnace', dist: .4 }, { near: 'mirror:basement', dist: .5 }]],
   mudroom: [[{ from: 'door' }, { at: '6.4,9.5', to: '5.1,7.0,0.9' }, { at: '5.7,7.9', to: 'coat_hooks' }, { at: '6.2,7.4', to: 'washer' }, { at: '5.7,8.4', to: 'door:back' }], [{ near: 'coat_hooks' }, { near: 'washer' }, { near: 'door:back', dist: .35 }]],
   outside: [[{ room: 'living', at: '2.3,1.15,1.6', to: '2.3,-6,0.4' }, { room: 'nana', at: '2.1,0.75', to: '2.1,-8,0.5' }, { room: 'kitchen', at: '2.2,9.25,1.65', to: '2.2,18,0.4' }, { room: 'landing', at: '6.75,3.5,4.6', to: '15,3.5,0.5' }, { room: 'hall', at: '5.43,0.75', to: 'door:front' }], [{ near: 'window:living_s', dist: .35 }, { near: 'window:nana_s', dist: .35 }, { near: 'window:kitchen_n', dist: .35 }]] };
-const DARK = process.argv.includes('--night'), D = (r) => path.join(ROOT, 'review/CHECK/walk3', r);
+const NEXT = process.argv.includes('--next'), D = (r) => path.join(ROOT, NEXT ? 'review/CHECK/walk3/next' : 'review/CHECK/walk3', r);   // --next: the engine's coming version, into its own folder
 const run = (cmd, a) => new Promise((ok) => { const p = spawn(cmd, a, { cwd: ROOT, windowsHide: true }); let s = ''; p.stdout.on('data', (d) => (s += d)); p.stderr.on('data', () => {}); p.on('close', () => ok(s)); });
-async function rooms(list) {
-  const batch = []; for (const r of list) { if (!V[r]) throw new Error('no room ' + r); V[r].flat().forEach((v, i) => { const o = { chapter: 1, ...(v.near ? { dist: .3 } : {}), ...(v.near || v.room ? {} : { room: r }), ...v, out: `review/CHECK/walk3/${r}/${i + 1}${i > 4 ? '_close' : ''}.png` }; if (r === 'outside') o.chapter = 1; batch.push(o); }); fs.mkdirSync(D(r), { recursive: true }); }
+// no lamp burns in these: the player sees them by the light from the open door, he gets the torch in chapter 4 (number = chapter in which he goes there)
+const TORCH = { closet: 2, sewing: 2, mudroom: 1, basement: 4 };
+async function rooms(args) {
+  const only = Object.fromEntries(args.filter((a) => a.includes(':')).map((a) => { const [r, n] = a.split(':'); return [r, n.split(',').map(Number)]; })), list = args.map((a) => a.split(':')[0]), outs = [];
+  const batch = []; for (const r of list) { if (!V[r]) throw new Error('no room ' + r); V[r].flat().forEach((v, i) => { if (only[r] && !only[r].includes(i + 1)) return; const o = { first: true, chapter: TORCH[r] ?? 1, ...(NEXT ? { query: 'engine=next' } : {}), ...(TORCH[r] ? { js: `const c=__game.ctx; c.world.doors.set('${r}',true,{instant:true}); ${TORCH[r] >= 4 ? 'c.player.torch(true); ' : ''}await __game.settle(); return 1` } : {}), ...(v.near ? { dist: .3 } : {}), ...(v.near || v.room ? {} : { room: r }), ...v, out: `review/CHECK/walk3/${NEXT ? 'next/' : ''}${r}/${i + 1}${i > 4 ? '_close' : ''}.png` }; if (r === 'outside') o.chapter = 1; batch.push(o); outs.push(o.out); }); fs.mkdirSync(D(r), { recursive: true }); }
   const f = path.join(ROOT, 'tmp/check', `walk3-${process.pid}-${Date.now()}.json`); fs.writeFileSync(f, J(batch)); let s = await run('node', ['tools/look.mjs', '--as', 'CHECK', '--batch', f]); for (let n = 0; n < 6; n++) { const id = /--resume ([\w,-]+)/.exec(s)?.[1]; if (!id) break; s = s.replace(/--resume/g, 'resumed') + await run('node', ['tools/look.mjs', '--resume', id]); } fs.rmSync(f, { force: true });
   fs.writeFileSync(path.join(ROOT, 'review/CHECK/walk3', 'last.txt'), s); for (const l of s.split('\n')) if (/^(FAILED|\s+(ERROR|WARNING|MISSING|console (?!clean)))/.test(l)) console.log(l.slice(0, 300));
+  if (Object.keys(only).length) { console.log((await run('python', ['tools/look/sheet2.py', 'review/CHECK/walk3/worst.jpg', ...outs])).trim()); return; }
   for (const r of list) console.log((await run('python', ['tools/look/sheet3.py', D(r), path.join(ROOT, 'review/CHECK/ref/cut', r + '.jpg'), D(r) + '.jpg'])).trim());
 }
 const idx = () => { try { const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'game/assets/rooms/index.json'))); return j.rooms ?? j; } catch { return {}; } };

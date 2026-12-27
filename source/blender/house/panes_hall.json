@@ -1,0 +1,18 @@
+[
+  {
+    "at": "6.455,2.633,2.3575",
+    "to": "5.91,.125,1.22",
+    "fov": 53,
+    "size": "1920x1080",
+    "wait": 1.15,
+    "out": "review/house/pane_front_far.png"
+  },
+  {
+    "at": "5.425,.729,1.53",
+    "to": "5.425,.125,1.501",
+    "fov": 74,
+    "size": "1440x1440",
+    "wait": 1.15,
+    "out": "review/house/pane_front_near.png"
+  }
+]

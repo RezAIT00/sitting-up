@@ -26,14 +26,15 @@ const FINGERS = []; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) FINGERS
 
 // ---- the sheet over his head: what never changes is worked out once
 let OL = null, TH = null; const SHEET = { W: 0.46, H: 0.3, NX: 224, NY: 146 };   // metres and light pixels; at 13 cm the widest lens sees 0.37 x 0.21
+const capsule = (x, y, ax, ay, bx, by, r0, r1) => { const vx = bx - ax, vy = by - ay, t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)); return Math.hypot(x - ax - vx * t, y - ay - vy * t) - (r0 + (r1 - r0) * t); };
+// an old left hand, thin, the fingers spread: metres on the cloth, distance to its edge (negative = inside). arm = with the wrist
+const BONES = [[-0.026, 0.018, -0.052, 0.082, 0.0085, 0.0062], [-0.009, 0.026, -0.018, 0.103, 0.0088, 0.0064], [0.009, 0.024, 0.016, 0.096, 0.0085, 0.0062], [0.024, 0.014, 0.046, 0.07, 0.0075, 0.0056], [-0.03, -0.022, -0.078, 0.014, 0.0105, 0.0075]];
+export function handShape(u, v, arm = false) { let d = (Math.hypot(u / 0.034, (v + 0.012) / 0.042) - 1) * 0.034; for (const p of BONES) d = Math.min(d, capsule(u, v, ...p)); return arm ? Math.min(d, capsule(u, v, 0, -0.05, 0.004, -0.2, 0.021, 0.026)) : d; }
 function overLight() { if (OL) return OL; const { W, H, NX, NY } = SHEET, n = NX * NY, fold = new Float32Array(n), pull = new Float32Array(n), mouth = new Float32Array(n), hand = new Float32Array(n), ray = new Float32Array(n);
-  const cap = (x, y, ax, ay, bx, by, r0, r1) => { const vx = bx - ax, vy = by - ay, t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)); return Math.hypot(x - ax - vx * t, y - ay - vy * t) - (r0 + (r1 - r0) * t); };
-  // an old left hand, thin, the fingers spread: metres on the cloth
-  const F = [[-0.026, 0.018, -0.052, 0.082, 0.0085, 0.0062], [-0.009, 0.026, -0.018, 0.103, 0.0088, 0.0064], [0.009, 0.024, 0.016, 0.096, 0.0085, 0.0062], [0.024, 0.014, 0.046, 0.07, 0.0075, 0.0056], [-0.03, -0.022, -0.078, 0.014, 0.0105, 0.0075]];
   for (let j = 0, q = 0; j < NY; j++) for (let i = 0; i < NX; i++, q++) { const x = (i / (NX - 1) - 0.5) * W, y = (j / (NY - 1) - 0.5) * H, r = Math.hypot(x, y + 0.085), a = Math.atan2(y + 0.085, x);
     const f1 = Math.sin(x * 47 + 1.9 * Math.sin(y * 11 + 0.6) + y * 13), f2 = Math.sin(x * 96 - y * 31 + 1.7 * Math.sin(y * 19 + x * 12)); fold[q] = clamp(Math.pow(Math.max(0, f1), 4) * 0.8 + Math.pow(Math.max(0, f2), 9) * 0.55);
     pull[q] = Math.pow(Math.abs(Math.sin(a * 6.5 + 0.8 * Math.sin(a * 3 + 1))), 5) * Math.exp(-r / 0.13) * smooth(clamp(r / 0.03)); mouth[q] = Math.exp(-((x / 0.055) ** 2 + ((y + 0.085) / 0.045) ** 2));
-    const hx = (x - 0.066) / 0.92, hy = (y + 0.03) / 0.92, c = Math.cos(0.16), s = Math.sin(0.16), u = hx * c + hy * s, v = hy * c - hx * s; let d = (Math.hypot(u / 0.034, (v + 0.012) / 0.042) - 1) * 0.034; for (const p of F) d = Math.min(d, cap(u, v, ...p)); d = Math.min(d, cap(u, v, 0, -0.05, 0.004, -0.2, 0.021, 0.026)); hand[q] = d; ray[q] = Math.sin(Math.atan2(v, u) * 17 + 2 * Math.sin(u * 90)); }
+    const hx = (x - 0.066) / 0.92, hy = (y + 0.03) / 0.92, c = Math.cos(0.16), s = Math.sin(0.16), u = hx * c + hy * s, v = hy * c - hx * s; hand[q] = handShape(u, v, true); ray[q] = Math.sin(Math.atan2(v, u) * 17 + 2 * Math.sin(u * 90)); }
   return (OL = { fold, pull, mouth, hand, ray }); }
 // linen held against a lamp: gaps let the light through, crossings do not, here and there a thick thread
 function threads() { if (TH) return TH; const T = 128, S = 4, N = T * S, d = new Uint8Array(N * N * 4), R = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }, th = (s) => Array.from({ length: T }, (_, i) => 0.8 + 0.14 * R(i, s) + (R(i, s + 5) > 0.95 ? 0.13 : 0)), A = th(1), B = th(2), P = [0.12, 0.85, 1, 0.55];
@@ -80,17 +81,20 @@ export function makeFx(ctx, k) {
     // The black phone. A dead screen is a mirror: real glass in his hand, and the hand turns it so that `target()` is in it,
     // wherever he stands. Uses ENGINE's own handMirror when there is one.
     blackPhone(target) {
-      const ph = ctx.hands?.phone?.mesh, M = ctx.engine?.internals?.mirrors; if (!ph || !M?.plane || ctx.flags.sim) return null;
-      const W2 = 0.066, H2 = 0.143; M.plane('hand', 'hand', new THREE.Vector3(), new THREE.Vector3(0, 0, 1), [W2, H2], 'kitchen'); const e = M.map.get('hand'), g = e.mesh, u = g.material.uniforms; u.uOld.value = 0;
-      g.material.fragmentShader = g.material.fragmentShader.replace('o=vec4(encHdr(c),1.);', 'c=c*vec3(.36,.385,.43)+vec3(.0006,.0007,.0009)/max(uExposure,1e-3); o=vec4(encHdr(c),1.);'); g.material.needsUpdate = true;
-      ph.add(g); g.position.set(0, 0, 0.0056); g.rotation.set(0, 0, 0); g.layers.set(1); g.renderOrder = 12; g.visible = false;
-      const p0 = ph.position.clone(), q0 = ph.quaternion.clone(), P0 = new THREE.Vector3(), eye = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), up = new THREE.Vector3(), m4 = new THREE.Matrix4(), want = new THREE.Quaternion(), pq = new THREE.Quaternion(); let kk = 0, side = 0;
-      return { k: 1, show(v) { g.visible = v; }, update(dt) { kk += (this.k - kk) * Math.min(1, dt * 4.5); const par = ph.parent; par.updateWorldMatrix(true, false); eye.copy(k.eye()); const t = target();
-          // his own head must not hide her: if she is right behind it the hand goes out to the other side
-          P0.copy(p0).applyMatrix4(par.matrixWorld); a.copy(eye).sub(P0).normalize(); b.copy(t).sub(P0).normalize(); const between = a.angleTo(b); const right = up.set(1, 0, 0).transformDirection(par.matrixWorld); if (!side) side = Math.sign(right.dot(b)) || 1; const push = clamp((0.46 - between) / 0.3) * 0.075;
-          ph.position.copy(p0).add(n.set(-side * push - 0.034, push * 0.35 + 0.036, 0.055).multiplyScalar(kk)); P0.copy(ph.position).applyMatrix4(par.matrixWorld); a.copy(eye).sub(P0).normalize(); b.copy(t).sub(P0).normalize(); n.copy(a).add(b).normalize();
-          up.set(0, 1, 0).transformDirection(par.matrixWorld); const x = up.clone().cross(n).normalize(), y = n.clone().cross(x); m4.makeBasis(x, y, n); want.setFromRotationMatrix(m4); par.getWorldQuaternion(pq); want.premultiply(pq.invert()); ph.quaternion.copy(q0).slerp(want, kk); },
-        dispose() { ph.position.copy(p0); ph.quaternion.copy(q0); g.removeFromParent(); M.map.delete('hand'); g.geometry.dispose(); g.material.dispose(); } }; },
+      const phone = ctx.hands?.phone, ph = phone?.o ?? phone?.mesh, M = ctx.engine?.internals?.mirrors; if (!ph?.parent || !M?.plane || ctx.flags.sim) return null;
+      const W2 = 0.0695, H2 = 0.1475; M.plane('hand', 'hand', new THREE.Vector3(), new THREE.Vector3(0, 0, 1), [W2, H2], 'kitchen'); const e = M.map.get('hand'), g = e.mesh, u = g.material.uniforms; u.uOld.value = 0;
+      if (ctx.hands?.body?.root) e.hide.add(ctx.hands.body.root);                                  // his own dark head would stand exactly before her
+      g.material.fragmentShader = g.material.fragmentShader.replace('o=vec4(encHdr(c),1.);', 'c=c*vec3(.42,.445,.49)+vec3(.0006,.0007,.0009)/max(uExposure,1e-3); o=vec4(encHdr(c),1.);'); g.material.needsUpdate = true;
+      ph.add(g); g.position.set(0, 0, 0.0047); g.rotation.set(0, 0, 0); g.layers.set(1); g.renderOrder = 12; g.visible = false;
+      // the whole left hand moves, the phone stays in its fingers: their common group is turned so that the glass shows her
+      let arm = ph; while (arm && arm.name !== 'left') arm = arm.parent; arm ??= ph.parent; const p0 = arm.position.clone(), q0 = arm.quaternion.clone(), one = new THREE.Vector3(1, 1, 1);
+      const rest = new THREE.Matrix4(), want = new THREE.Matrix4(), root = new THREE.Matrix4(), pr = new THREE.Vector3(), qr = new THREE.Quaternion(), sr = new THREE.Vector3(), at = new THREE.Vector3(), eye = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), up = new THREE.Vector3(), q = new THREE.Quaternion(), rq = new THREE.Quaternion(), inv = new THREE.Matrix4(); let kk = 0;
+      const back = () => { arm.position.copy(p0); arm.quaternion.copy(q0); };
+      return { k: 1, close: 0, show(v) { g.visible = v; }, update(dt) { kk += (this.k - kk) * Math.min(1, dt * 4.5); back(); arm.parent.updateWorldMatrix(true, false); root.copy(arm.parent.matrixWorld); rest.identity(); for (let o = ph; o && o !== arm; o = o.parent) { o.updateMatrix(); rest.premultiply(o.matrix); }
+          rest.decompose(pr, qr, sr); at.copy(pr).add(n.set(-0.012, 0.03, 0.022)); eye.copy(k.eye()); b.copy(at).applyMatrix4(root); if (this.close > 0) { const d = b.distanceTo(eye) * (1 - this.close); ctx.camera.getWorldDirection(n); b.sub(eye).normalize().lerp(n, 0.55).normalize().multiplyScalar(d).add(eye); at.copy(b).applyMatrix4(inv.copy(root).invert()); } a.copy(eye).sub(b).normalize(); n.copy(target()).sub(b).normalize().add(a).normalize(); up.set(0, 1, 0).transformDirection(root);
+          const x = up.clone().cross(n).normalize(), y = n.clone().cross(x); want.makeBasis(x, y, n); q.setFromRotationMatrix(want).premultiply(rq.setFromRotationMatrix(want.extractRotation(root)).invert());      // from the world into the hand's own space
+          pr.lerp(at, kk); qr.slerp(q, kk); want.compose(pr, qr, sr).multiply(rest.invert()); want.decompose(arm.position, arm.quaternion, one); },
+        dispose() { back(); g.removeFromParent(); M.map.delete('hand'); g.geometry.dispose(); g.material.dispose(); } }; },
 
     // The sheet over his own head, 13 cm from the eye. All light comes from behind it: a bulb that swings, she in front of the bulb,
     // then her hand. The light is a small picture worked out every frame (224 x 146) and shown as own light, divided by the camera's
@@ -109,7 +113,7 @@ export function makeFx(ctx, k) {
         for (let j = 0, q = 0; j < NY; j++) { const y = (j / (NY - 1) - 0.5) * H, dy = y - by, hy = (y - cy) * inv; for (let i = 0; i < NX; i++, q++) { const x = (i / (NX - 1) - 0.5) * W, dx = x - bx;
           let v = 0.1 + 0.9 / (1 + (dx * dx + dy * dy) * 190); v *= 1 - 0.5 * L.fold[q] - 0.55 * Math.max(0, su) * L.pull[q];
           if (dark > 0) { const x1 = (x - cx) * inv, hx = x1 * tc + (hy + 0.06) * ts, y1 = (hy + 0.06) * tc - x1 * ts - 0.06, u = y1 - 0.012, wide = 0.05 - 0.017 * smooth(clamp(-u / 0.07)); let a = 1 - Math.sqrt((hx / wide) ** 2 + (u / 0.068) ** 2); if (u > -0.02 && a > -0.5 && a < 0.4) a += W2(Math.atan2(u, hx)); const neck = Math.min(1 - Math.abs(hx + 0.003) / (0.022 + 0.35 * Math.max(0, -0.052 - y1)), -y1 / 0.03), sh = (-0.066 - 0.42 * Math.abs(x1) - 1.6 * x1 * x1 - hy) / 0.05; const d = Math.max(a, neck, sh); v *= 1 - dark * smooth(clamp(d / soft + 0.5)); }
-          if (ha > 0) { const s = L.hand[q], in1 = smooth(clamp((0.0035 + 0.004 * (1 - ha) - s) / (0.004 + 0.02 * (1 - ha)))), rim = Math.exp(-(((s - 0.011) / 0.007) ** 2)); v = v * (1 - 0.97 * ha * in1) * (1 + ha * rim * (0.12 + 0.45 * Math.abs(L.ray[q])) * (1 - in1)); }
+          if (ha > 0) { const s = L.hand[q], in1 = smooth(clamp((0.0075 + 0.004 * (1 - ha) - s) / (0.012 + 0.012 * (1 - ha)))), rim = Math.exp(-(((s - 0.011) / 0.007) ** 2)); v = v * (1 - 0.97 * ha * in1) * (1 + ha * rim * (0.12 + 0.45 * Math.abs(L.ray[q])) * (1 - in1)); }
           v = clamp(v); const g = 255 * Math.sqrt(v), k4 = q * 4; px[k4] = g; px[k4 + 1] = g * (0.8 + 0.1 * v); px[k4 + 2] = g * (0.56 + 0.2 * v); } }
         tex.needsUpdate = true; pos.needsUpdate = true; }, dispose() { drop(rig); geo.dispose(); tex.dispose(); } }; o.update(); return o; },
 

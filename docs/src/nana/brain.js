@@ -20,6 +20,7 @@ export const CFG = {
   lurkMax: 55, lurkPause: 80,
   minLight: 0.1,
   hearStop: 3.2,
+  hear: { from: 0.45, hurry: 1.45, seconds: [3, 9], stay: 2.5 },                          // a thrown door: she comes to it, faster for a while
   extraStep: { within: 7.5, after: 0.34, pause: [0.8, 1.5], every: 8, walked: 0.9 },     // he stops, she takes one step more, then stops too
 };
 
@@ -44,7 +45,7 @@ export async function init(ctx) {
   let goal = null, path = null, pathI = 0, pathAt = -9, pathFor = null, fails = 0, stuckT = 0, lastPos = pos.clone();
   let unseen = 9, seenT = 0, mirrorT = 0, moving = false, speed = 0, strideD = 0, foot = 0, dragT = 0, door = null;
   let heard = 0, calmUntil = 0, darkUntil = -1, lastSeenAt = -99, lurkAt = null, lurkT = 0, lurkSeen = false, nextLurk = 25, reachSent = false, breathT = 0, holdUntil = -1, sinceMoved = 0, stareNext = 0;
-  let per = { seen: false, mirror: false, lit: 0, inView: false }, puppetPath = null, hisWalk = 0, haltAt = -1, haltTill = -1, haltNext = 0, armT = 0;
+  let per = { seen: false, mirror: false, lit: 0, inView: false }, puppetPath = null, hisWalk = 0, haltAt = -1, haltTill = -1, haltNext = 0, armT = 0, hurryTill = -1;
 
   const setPose = (p, o) => { if (p === pose && !o?.again) return; pose = p; B()?.play?.(p, { fade: 0.18, ...o }); };
   const freeze = (f) => { if (f === frozen) return; frozen = f; B()?.freeze?.(f); };
@@ -60,7 +61,7 @@ export async function init(ctx) {
     const cam = ctx.camera; cam.updateMatrixWorld?.(); const e = ctx.player.eye ?? cam.position; let clear = 0, inView = false;
     for (const q of list) { v.copy(q).project(cam); const m = 1 + margin; if (v.z > 1 || Math.abs(v.x) > m || Math.abs(v.y) > m) continue; w.copy(q).sub(e); cam.getWorldDirection(v); if (v.dot(w) <= 0) continue; inView = true; if (W()?.lineClear?.(e, q) ?? true) clear++; }
     const lit = Math.max(ctx.lights?.level?.(list[1]) ?? 1, torchOn(list[1]) ? 1 : 0); return { seen: clear > 0 && lit >= CFG.minLight, inView, clear: clear / list.length, lit }; }
-  function torchOn(q) { if ((ctx.player.torchLevel ?? (ctx.player.torchOn ? 1 : 0)) < 0.6) return false; const e = ctx.player.eye ?? ctx.camera.position; w.copy(q).sub(e); const d = w.length(); ctx.camera.getWorldDirection(v); return d < 9 && v.angleTo(w) < 24 * DEG; }
+  function torchOn(q) { if ((ctx.player.torchLevel ?? (ctx.player.torchOn ? 1 : 0)) < 0.6 * (ctx.scares?.kit?.torchCap ?? 1)) return false; const e = ctx.player.eye ?? ctx.camera.position; w.copy(q).sub(e); const d = w.length(); ctx.camera.getWorldDirection(v); return d < 9 && v.angleTo(w) < 24 * DEG; }
   function look() {
     if (mode === 'off' || B()?.visible === false) return { seen: false, mirror: false, lit: 0, inView: false };
     const list = points(); let r = null; try { r = ctx.engine?.isSeen?.(list, { minLight: CFG.minLight, margin: 0.14 }); } catch { /* own answer below */ }
@@ -105,6 +106,7 @@ export async function init(ctx) {
     const now = ctx.time.now, d = toP();
     if (goal?.kind === 'retreat') { if (now > goal.until) setGoal('stalk'); return; }
     if (goal?.kind === 'lurk') return;
+    if (goal?.kind === 'noise') { if (now > goal.until || goal.there) setGoal('stalk'); return; }
     if (!goal) setGoal('stalk');
     // when he is on another floor or far off she sometimes goes ahead of him and waits
     if (goal.kind === 'stalk' && now > nextLurk && (Math.abs(pos.y - ctx.player.pos.y) > 1.5 || d > 5.5) && api.pressure !== 'peak') { const id = chooseLurk(); nextLurk = now + CFG.lurkPause * (1.2 - 0.5 * anger); if (id) { setGoal('lurk', { id, spot: LURK[id], until: now + CFG.lurkMax }); lurkAt = { last: id }; lurkSeen = false; api.log('lurk', id); } }
@@ -121,6 +123,7 @@ export async function init(ctx) {
     const pd = toP();
     if (goal.kind === 'lurk') return lurking(dt, pd);
     if (goal.kind === 'retreat') { freeze(false); if (!goal.there) { goal.there = follow(goal.to, W()?.stairAt?.(pos) ? 1.1 : CFG.retreat, dt) === true; moving = !goal.there; if (goal.there) { setPose('stand'); goal.until = Math.max(goal.until, now + 4); } } return; }
+    if (goal.kind === 'noise' && pd > CFG.rushDist) { freeze(false); if (!moving) { moving = true; sinceMoved = 0; } if (follow(goal.to, (W()?.stairAt?.(pos) ? CFG.hurryStairs : CFG.near) * CFG.hear.hurry, dt) === true) { goal.there = true; moving = false; setPose('stand'); hurryTill = Math.max(hurryTill, now + 1); } return; }
     // stalk
     if (now < calmUntil) { idle(); return; }
     { const X = CFG.extraStep, sp = ctx.player.speed ?? 0; if (sp > 0.6) hisWalk += dt; else if (sp < 0.12) { if (hisWalk > X.walked && moving && now > haltNext && toP() < X.within && toP() > 1.4) { haltAt = now + X.after; haltTill = haltAt + lerp(...X.pause, ctx.rand()); haltNext = haltTill + X.every; } hisWalk = 0; } if (haltAt > 0 && now >= haltAt) { if (now < haltTill) { if (moving) { strideD = 0; emitStep(0.6); api.extraSteps = (api.extraSteps ?? 0) + 1; } idle(); return; } haltAt = -1; } }
@@ -129,7 +132,7 @@ export async function init(ctx) {
     if (walk < keep) { idle(); if (heard < CFG.heardFirst && (api.knockT = (api.knockT ?? 0) + dt) > 1.1) { api.knockT = 0; heard++; emitStep(0.4); } if (pd < 3) face(ctx.player.pos, dt); return; }
     if (sameFloor() && pd < CFG.arm && !reachSent && path && pathI >= path.length && flat(pathFor, ctx.player.pos) < 0.45 && (armT += dt) > 0.35 && (W()?.lineClear?.(v.copy(pos).setY(pos.y + 1.3).clone(), ctx.player.eye) ?? true)) { armT = 0; reachSent = true; moving = false; mode = 'reach'; ctx.events.emit('nana:reach', { pos: pos.clone(), side: side() }); return; } else if (pd >= CFG.arm || !path || pathI < path.length) armT = 0;
     freeze(false); let sp = lerp(CFG.far, CFG.near, clamp(1 - (walk - 2) / 6)) * lerp(0.95, 1.3, anger); if (per.mirror) sp = CFG.mirror * lerp(1, 1.25, anger);
-    else if (walk < CFG.rushDist && unseen > CFG.rushUnseen && leash <= 0) sp = CFG.rush; if (W()?.stairAt?.(pos)) sp = Math.min(sp, CFG.hurryStairs);
+    else if (walk < CFG.rushDist && unseen > CFG.rushUnseen && leash <= 0) sp = CFG.rush; if (now < hurryTill && sp < CFG.rush) sp *= CFG.hear.hurry; if (W()?.stairAt?.(pos)) sp = Math.min(sp, CFG.hurryStairs);
     if (!moving) { moving = true; sinceMoved = 0; } sinceMoved += dt; follow(ctx.player.pos, sp, dt); if (sinceMoved > 1) { sinceMoved = 0; ctx.events.emit('nana:moved', { pos: pos.clone(), room: api.room }); } }
   function idle() { if (moving) ctx.events.emit('nana:stop', { pos: pos.clone() }); moving = false; freeze(false); if (!['chair', 'lie', 'hang'].includes(pose)) setPose('stand'); }
   function face(q, dt) { yaw += wrap(Math.atan2(q.x - pos.x, q.z - pos.z) - yaw) * clamp(dt * 4); }
@@ -160,6 +163,8 @@ export async function init(ctx) {
       apply(); },
     setAnger(a) { anger = clamp(a); }, setLeash(m) { leash = Math.max(0, m); },
     backOff(seconds = 25) { if (mode !== 'hunt') { mode = 'hunt'; if (B()) B().visible = true; } reachSent = false; heard = 0; setGoal('retreat', { to: chooseAway(), until: ctx.time.now + seconds }); calmUntil = 0; nextLurk = Math.max(nextLurk, ctx.time.now + seconds + 20); },
+    // a noise he made (0..1). Loud: her pause or retreat is over, she comes to that place, faster for some seconds. She still stands while he sees her
+    hear(q, level = 0.5) { if (mode !== 'hunt' || level < CFG.hear.from || !q) return false; const now = ctx.time.now, u = clamp((level - CFG.hear.from) / (1 - CFG.hear.from)); calmUntil = 0; hurryTill = now + lerp(...CFG.hear.seconds, u); heard = Math.max(heard, 1); if (goal?.kind === 'lurk' && goal.there && goal.spot.via) { if (per.seen || per.mirror) return false; pos.copy(ctx.P(...goal.spot.via)); pos.y = W()?.floorY?.(pos) ?? pos.y; } setGoal('noise', { to: q.clone?.() ?? new THREE.Vector3(q.x, q.y, q.z), until: now + 14 }); api.log?.('hear', +level.toFixed(2)); return true; },
     // light goes for `s` seconds: she may use it for up to `metres`
 blink(s, metres = 0.6) { if (ctx.lights?.cut) ctx.lights.cut('all', s); else { ctx.lights?.flicker?.('all', { seconds: s, depth: 1, rate: 0 }); ctx.lights?.dip?.(s, 1); } ctx.player.torchFail?.(s, 1); ctx.events.emit('dark', { room: 'all', seconds: s }); ctx.events.emit('nana:blink', { seconds: s }); api.stepIn = { at: ctx.time.now + s * 0.35, m: metres }; holdUntil = ctx.time.now + s + 0.02; },
     // ---- strings for the set pieces (mode 'scripted')
@@ -168,7 +173,7 @@ blink(s, metres = 0.6) { if (ctx.lights?.cut) ctx.lights.cut('all', s); else { c
     walkTo(q, sp, o = {}) { puppetPath = { to: q.clone(), sp, ...o }; path = null; pathFor = null; },
     get arrived() { return !puppetPath; }, stepNow(sp = 0.5) { emitStep(sp); },
     perceive: () => (per = look()),
-    reset() { goal = null; path = null; door = null; puppetPath = null; heard = 0; unseen = 9; seenT = 0; calmUntil = 0; darkUntil = -1; holdUntil = -1; leash = 0; reachSent = false; nextLurk = ctx.time.now + 25; api.stepIn = null; freeze(false); api.setMode('bed'); },
+    reset() { goal = null; path = null; door = null; puppetPath = null; heard = 0; unseen = 9; seenT = 0; calmUntil = 0; darkUntil = -1; holdUntil = -1; leash = 0; hurryTill = -1; reachSent = false; nextLurk = ctx.time.now + 25; api.stepIn = null; freeze(false); api.setMode('bed'); },
     update(dt) {
       if (mode === 'off' || dt <= 0) return;
       if (mode === 'hunt') { if (api.stepIn) { const s = api.stepIn; if (ctx.time.now >= s.at) { api.stepIn = null; per = look(); if (!per.seen) { const back = goal?.kind === 'retreat', to = back ? goal.to : ctx.player.pos; if (goal?.kind === 'lurk') setGoal('stalk'); if (!path || !back) setPath(to); const d = sameFloor() ? toP() : 9; if (d < 1.15) api.closeSteps = (api.closeSteps ?? 0) + 1; else api.closeSteps = 0; const room = back ? s.m : Math.min(s.m, Math.max(0, pathLeft() - leash), Math.max(0, d - (api.closeSteps >= 3 ? 0.55 : 1.0))); if (room > 0.02) { freeze(false); advance(room / dt, dt); } freeze(true); if (!back && sameFloor() && toP() < CFG.reach && !reachSent) { reachSent = true; mode = 'reach'; ctx.events.emit('nana:reach', { pos: pos.clone(), side: side() }); } } } else { freeze(true); breathe(dt); apply(); return; } } if (ctx.time.now < holdUntil && mode === 'hunt') { freeze(true); breathe(dt); apply(); return; } hunt(dt); if (moving && mode === 'hunt') { apply(); const p = look(); if (p.seen) { per = p; sighted(0); } } }

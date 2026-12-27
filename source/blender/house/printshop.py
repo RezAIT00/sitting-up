@@ -1,4 +1,4 @@
-﻿"""Labels for the basement and utility shelf. x,y,w,h in pixels from the upper left."""
+"""Labels for the basement and utility shelf. x,y,w,h in pixels from the upper left."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).parent))
@@ -9,7 +9,7 @@ im=Image.new('RGB',(N,N),(160,143,111));d=ImageDraw.Draw(im)
 ink='#282c2d';red='#8f3525';blue='#224256';yellow='#eec974';paper='#ddcc9b';ivory='#ecdcb7'
 def box(x,y,w,h,c):d.rectangle((x,y,x+w-1,y+h-1),fill=c)
 def text(x,y,string,s,c=ink,face='arialbd',anchor='mm'):
-    d.text((x,y),string,fill=c,font=ImageFont.truetype('C:/Windows/Fonts/'+face+'.ttf',s),anchor=anchor)
+    d.text((x,y),string,fill=c,font=ImageFont.truetype(face+'.ttf',s),anchor=anchor)
 def hand(x,y,s,w,h,c='#253858'):
     mask=Image.new('L',(1800,400));p=ImageDraw.Draw(mask)
     pen.text(p,s,45,288,10.8,.29,1.43,1.04)
@@ -114,11 +114,11 @@ for j in range(22):
     h=rng.uniform(30,98)
     d.polygon([(x-8,1396),(x+7,1396-h),(x+20,1396)],fill='#627665')
 box(1551,1392,482,6,red)
-text(1792,1441,'JANUARY',43,red,'georgiab')
+text(1792,1441,'DECEMBER',43,red,'georgiab')
 for j in range(7):
     text(1592+j*66,1499,'SMTWTFS'[j],23,red)
     for i in range(5):
-        dt=7*i+j-1
+        dt=7*i+j
         if 0<dt<=31:text(1592+j*66,1553+i*62,str(dt),35,red if j==0 else blue,'georgia')
 text(1792,1875,'Free delivery every Tuesday',22,ink,'georgiai')
 for i,title in enumerate(['ROCK SALT','BIRD SEED']):

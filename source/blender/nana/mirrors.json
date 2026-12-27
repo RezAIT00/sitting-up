@@ -1,0 +1,27 @@
+[
+  {
+    "chapter": 2,
+    "out": "review/nana/mirror-home.png",
+    "size": "1800x1125",
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.36,1.62],\"yaw\":270,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);return {y:h.body.root.getObjectByName('winter_coat').position.y,h:c.camera.position.y,floor:c.player.pos.y,skinned:h.body.root.getObjectByName('mourner').isSkinnedMesh}",
+    "fresh": true
+  },
+  {
+    "chapter": 2,
+    "out": "review/nana/mirror-watch.png",
+    "size": "1800x1125",
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.51,0.85,1.62],\"yaw\":270,\"pitch\":-5,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);return {y:h.body.root.getObjectByName('winter_coat').position.y,h:c.camera.position.y,floor:c.player.pos.y,skinned:h.body.root.getObjectByName('mourner').isSkinnedMesh}"
+  },
+  {
+    "chapter": 2,
+    "out": "review/nana/mirror-lit.png",
+    "size": "1800x1125",
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.36,1.62],\"yaw\":270,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);c.player.torch(true);h.torch(true);h.update(.52);return {y:h.body.root.getObjectByName('winter_coat').position.y,h:c.camera.position.y,floor:c.player.pos.y,skinned:h.body.root.getObjectByName('mourner').isSkinnedMesh}"
+  },
+  {
+    "chapter": 2,
+    "out": "review/nana/mirror-turn.png",
+    "size": "1800x1125",
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.36,1.62],\"yaw\":270,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);h.body.detach(3);h.body.turnHead(-1,1);h.update(.87);return {y:h.body.root.getObjectByName('winter_coat').position.y,h:c.camera.position.y,floor:c.player.pos.y,skinned:h.body.root.getObjectByName('mourner').isSkinnedMesh}"
+  }
+]

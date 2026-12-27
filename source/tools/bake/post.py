@@ -72,6 +72,9 @@ def fillmap(v,k):            # v: has a sample. Returns for every texel the inde
         g=np.flatnonzero(v.ravel()&(o>0)); gl=g[~dead(k)[g]]; g=gl if len(gl)>99 else g; g=g[::max(1,len(g)//1500000)]; X=np.concatenate([CEN[miss],P[rem],pl]); NX=np.concatenate([NOR[miss],n[rem],NOR[cl]]); d,q=cKDTree(P[g]).query(X,k=min(24,len(g)),workers=4); dot=np.einsum('mkj,mj->mk',n[g[q]],NX); cand=g[q]; same=(dot>.7)&(d<.15)
         q=cand[np.arange(len(X)),np.argmin(d+np.where(dot>.7,0,np.where(dot>.2,.05,.4)),1)]; lut=np.full(len(CELL),-1,'i4'); lut[miss]=np.arange(len(miss)); t=np.flatnonzero((F<0)&(I>=0)); t=t[lut[I[t]]>=0]; at=np.concatenate([lut[I[t]],len(miss)+np.arange(len(rem)),len(miss)+len(rem)+nl]).astype(int); t=np.concatenate([t,rem,tl]); F[t]=q[at]; MISS[k]=(X,cand,same,t,at)
         log(f'level {k}: long thin pieces without a sample {int(long_.sum())}, {len(tl)} texels filled point by point')
+    t=np.flatnonzero((F<0)&(I>=0)); t=t[has[I[t]]]          # half of a face without a sample, more than 8 texels from the other half: the nearest texel of the SAME piece. It once took the nearest one in the map: a dotted bright line on a door, from the wall beside the candle
+    if len(t):
+        c_=np.zeros(len(CELL),bool); c_[I[t]]=True; own=np.flatnonzero((src.ravel()>=0)&(I>=0)&c_[np.maximum(I,0)]); XY=lambda g_: np.stack([g_//w,g_%w,I[g_]*10000.],1); q=cKDTree(XY(own)).query(XY(t),workers=4)[1]; F[t]=F[own[q]]; log(f'level {k}: {len(t)} texels of {int(c_.sum())} pieces filled from farther inside their own piece')
     F=F.reshape(h,w); e=near(F>=0); log(f'level {k}: charts without a sample {len(miss)} of {len(CELL)}, lost pieces of others {len(rem)} texels'); return F[tuple(e)]
 def level(k,cv=None):
     if k not in pyr:
@@ -187,6 +190,55 @@ def lift(id):
     if GC is None: q_=POS[ok]; GC=[np.clip((q_[:,k]-p['min'][k])/max(p['max'][k]-p['min'][k],1e-6)*(p['n'][k]-1),0,p['n'][k]-1) for k in(2,1,0)]
     l=(probes(id)@LUM).mean(3); l=ndi.gaussian_filter(l,.8); ref=np.percentile(ndi.map_coordinates(l,[c[::16] for c in GC],order=1),88)+1e-9; f=np.clip(((l+.02*ref)/ref)**-q,.8,6)
     t=np.ones((S,S),'f4'); t[ok]=np.exp(ndi.map_coordinates(np.log(f),GC,order=1)); t=t[tuple(level(1)[2])]; log(id,'lift',q,'factor %.2f..%.2f'%(t[ok].min(),t[ok].max())); return t[...,None],f[...,None,None]
+EG=[]
+def edges(e):                # the 2 mm edge of a strip of wallpaper, of a sheet of paper: a lamp far along the wall hits it head-on, it came out 8 times brighter than the wall and glittered as a dashed line. Such edges take the light of the large face beside them (within 15 mm)
+    if not EG:
+        zi=np.load(WORK/'uv_in.npz'); ar=np.zeros(len(CELL)); lg=np.zeros(len(CELL))          # widest face of a piece (not its area: four bevels in a ring are still thin), longest edge
+        for i in range(int(zi['n'])):
+            uv=Z[f'uv{i}'].reshape(-1,3,2)*S; P3=zi[f'p{i}'][zi[f't{i}']].astype('f8'); m=np.clip(uv.mean(1).astype(int),0,S-1); c=np.maximum(ID[m[:,1],m[:,0]],0); le=np.linalg.norm(P3-np.roll(P3,1,1),axis=2).max(1); np.maximum.at(ar,c,np.linalg.norm(np.cross(P3[:,1]-P3[:,0],P3[:,2]-P3[:,0]),axis=1)/np.maximum(le,1e-9)); np.maximum.at(lg,c,le)
+        n_ok=np.bincount(np.maximum(ID,0).ravel()[(ok&(ID>=0)).ravel()],minlength=len(CELL)); n_c=np.bincount(np.maximum(ID,0).ravel()[(cov&(ID>=0)).ravel()],minlength=len(CELL)); thin_=((ar<.0045)|((ar<.0065)&(n_ok<.8*n_c)&(n_ok>.3*n_c)))&(lg>.12); big=np.minimum(CELL[:,2],CELL[:,3])>=16; i_=np.maximum(ID,0); level(1); PX=POS.reshape(-1,3).copy(); NX=N.reshape(-1,3).copy(); has=cov.ravel().copy()
+        if 1 in MISS: X_,_,_,t_,at_=MISS[1]; m_=~has[t_]; PX[t_[m_]]=X_[at_[m_]]; NX[t_[m_]]=NOR[ID.ravel()[t_[m_]]]; has[t_[m_]]=True          # pieces without a sample of their own: where they lie comes from the geometry
+        t=np.flatnonzero(((ID>=0)&thin_[i_]).ravel()&has); g=np.flatnonzero(((ID>=0)&big[i_]&ok).ravel()&~dead(1)); P_=PX
+        if len(t) and len(g):
+            N_=NX; d,q=cKDTree(P_[g]).query(P_[t],k=min(48,len(g)),distance_upper_bound=.015,workers=4); far=~np.isfinite(d); q=np.where(far,0,q); nq=N_[g[q]]; al=np.einsum('mkj,mj->mk',nq,N_[t]); up=np.einsum('mkj,mkj->mk',P_[t][:,None]-P_[g[q]],nq)
+            fit=~far&((al>.3)|((al>-.3)&(up>-.0006))); k=fit.any(1); EG.append((t[k],g[q[np.arange(len(t)),fit.argmax(1)]][k]))      # never the back of the wall 2 mm behind it, where the sky gets in: same direction, or the edge stands ON that face
+        else: EG.append((t[:0],t[:0]))
+        # The side of a board that lies against the next board: hidden but for its 1.4 mm bevel in the groove, and there it carries the light from inside the wall. In every light it takes the darkest large face within 15 mm: a groove is never brighter than its boards
+        hid=(ar<.0125)&(lg>.12)&(n_ok<=.3*n_c)&~thin_; free=(ok&(ID>=0)&hid[i_]).ravel(); h=np.flatnonzero(((ID>=0)&hid[i_]).ravel()&has&~free)          # free: the bit of it that really looks into the room keeps its own light; hq=np.zeros((0,48),int); hf=np.zeros((0,48),bool)
+        if len(h) and len(g)>48: d,hq=cKDTree(P_[g]).query(P_[h],k=48,distance_upper_bound=.015,workers=4); hf=np.isfinite(d); k=hf.any(1); h,hf,hq=h[k],hf[k],g[np.where(hf,hq,0)][k]
+        else: h=h[:0]
+        EG.append((h,hq,hf)); own=np.concatenate([EG[0][0],h,np.flatnonzero(free)]); XY=lambda a_: np.stack([a_//S,a_%S,ID.ravel()[a_]*10000.],1); c_=np.zeros(len(CELL),bool); c_[ID.ravel()[own]]=True; m=np.zeros(S*S,bool); m[own]=True
+        rim=np.flatnonzero(((ID>=0)&c_[i_]).ravel()&~m&~has) if len(own) else own; EG.append((rim,own[cKDTree(XY(own)).query(XY(rim),workers=4)[1]] if len(rim) else rim))          # the margin of these pieces: the bevel lies on it by half
+        log(f'sides of boards: {int(hid.sum())} pieces, {len(h)} texels, margins {len(rim)}')
+        log(f'paper edges: {int(thin_.sum())} pieces, {len(EG[0][0])} of {len(t)} texels ({int(m_.sum()) if 1 in MISS else 0} filled points known by place) take the light beside them')
+        if os.environ.get('SIT_EDGE'):          # test: why does the edge at this place keep its own light?
+            for w in os.environ['SIT_EDGE'].split(';'):
+                w=np.array([float(v) for v in w.split(',')]); a_=np.flatnonzero((ID.ravel()>=0)&(np.linalg.norm(PX-w[:3],axis=1)<.006)); done_=np.zeros(S*S,bool); done_[EG[0][0]]=True; it=set(t.tolist())
+                print('place',w); cs=np.unique(ID.ravel()[a_])
+                for c in cs[:14]:
+                    b_=a_[ID.ravel()[a_]==c]; print('  chart',c,'cell',CELL[c],'nor',NOR[c].round(2),'cen',CEN[c].round(3),'wide %.4f long %.2f'%(ar[c],lg[c]),'thin',bool(thin_[c]),'big',bool(big[c]),'texels',len(b_),'cov',int(cov.ravel()[b_].sum()),'ok',int(ok.ravel()[b_].sum()),'dead',int(dead(1)[b_].sum()),'in t',sum(int(v) in it for v in b_),'done',int(done_[b_].sum()),'n_ok',int(n_ok[c]),'of',int((ID==c).sum()),'cov',int((cov&(ID==c)).sum()),'side',bool(hid[c]),'side texels',int(np.isin(b_,EG[1][0]).sum()),'margin',int(np.isin(b_,EG[2][0]).sum()),'light',(e.reshape(-1,3)[b_]@LUM).mean().round(4),'n',NX[b_[0]].round(2))
+            sys.exit()
+    f=e.reshape(-1,3).copy(); f[EG[0][0]]=f[EG[0][1]]; h,hq,hf=EG[1]
+    if len(h): f[h]=f[hq[np.arange(len(h)),np.where(hf,(f@LUM)[hq],np.inf).argmin(1)]]
+    f[EG[2][0]]=f[EG[2][1]]; return f.reshape(e.shape)
+def spot(id):                # 'spot' in gains.json: a soft local lift, like a reflector held beside the camera: "<room>:<layer>": [[x,y,z, radius in m, factor], ...] in plan axes, the strongest one counts. With three more numbers (a direction) only surfaces that face this way are lifted: the black side of a clock, not the wallpaper beside it
+    q=GN.get('spot',{}).get(ROOM+':'+id) if ROOM!='proof' else None
+    if not q: return 1.,1.
+    t=np.ones((S,S),'f4'); X=POS[ok]; NX=N[ok]; v=np.ones(len(X),'f4'); G=np.stack(np.meshgrid(*[np.linspace(p['min'][k],p['max'][k],p['n'][k]) for k in(2,1,0)],indexing='ij'),-1)[...,::-1]; f=np.ones(G.shape[:3],'f4')
+    for x,y,z,r,k,*d in q:
+        c=np.array([x,y,z],'f4'); w=np.exp(-((X-c)**2).sum(1)/r**2)
+        if d: w=w*np.clip((NX@np.array(d,'f4')-.5)*2.5,0,1)
+        else: f=np.maximum(f,1+(k-1)*np.exp(-((G-c)**2).sum(-1)/r**2)).astype('f4')
+        v=np.maximum(v,1+(k-1)*w)
+    t[ok]=v; t=t[tuple(level(1)[2])]; log(id,'spots',len(q),'factor up to %.2f'%float(v.max())); return t[...,None],f[...,None,None]
+def soften(e,id,k):          # 'soft' in gains.json: a naked bulb throws a shadow sharper than one texel, which shows as square steps along every slanting edge. This many texels of softness, inside each piece only
+    q=GN.get('soft',{}).get(ROOM+':'+id,0) if ROOM!='proof' else 0
+    if not q: return e
+    e=e.copy(); n=0
+    for c in np.flatnonzero(np.minimum(CELL[:,2],CELL[:,3])//k>=6):
+        x,y,w_,h_=CELL[c]//k; t=(slice(y,y+h_),slice(x,x+w_)); V=(ID[::k,::k][t]==c).astype('f4'); g=ndi.gaussian_filter(V,q,mode='nearest'); f=ndi.gaussian_filter(e[t]*V[...,None],(q,q,0),mode='nearest')/np.maximum(g,1e-3)[...,None]; e[t]=np.where(V[...,None]>0,f,e[t]); n+=1
+    log(id,'softened by',q,'texels in',n,'pieces'); return e
+PS={}
 GC=None
 files={}; GN=json.loads((ROOT/'blender/light/gains.json').read_text()); gain=lambda id: np.array(GN.get(ROOM+':'+id,GN.get(J['info'].get(id,{}).get('src',id),1)),'f4')*np.ones(3,'f4') if J['room']!='proof' else 1.
 for t in J['tasks']:
@@ -206,14 +258,15 @@ for t in J['tasks']:
         bn=np.clip((e0-mean)/(1-np.cos(TH))/den,0,1.2)[...,None]; g=np.stack([bt,bb],2)/den[...,None]; gl=np.linalg.norm(g,axis=2,keepdims=True); g*=np.minimum(1,1.7/np.maximum(gl,1e-6))*np.clip(e0/floor,0,1)[...,None]
         D=calm(n*bn+T*g[...,:1]+Bi*g[...,1:],k); D=D if k<=2 else smooth(D,k,2).astype('f4'); D=np.stack([D[...,0],D[...,2],-D[...,1]],2); D8=np.clip(np.round((D*.125+.5)*255),0,255).astype(np.uint8)       # stored: W/8+0.5
     else: k=2; D8=np.full((S//2,S//2,3),128,np.uint8)               # draft: weak door light without directions, normal maps do nothing there
-    e=e if k0==1 else np.repeat(np.repeat(e,k0,0),k0,1)            # every layer of a room has the same size (one texture array)
+    e=soften(e,id,k0)
+    e=edges(e if k0==1 else np.repeat(np.repeat(e,k0,0),k0,1))            # every layer of a room has the same size (one texture array)
     if D8.shape[0]!=S//2: D8=np.asarray(Image.fromarray(D8).resize((S//2,S//2),Image.NEAREST))      # never BILINEAR here: that mixes pieces that lie side by side (glitter along every edge)
     if DBG:       # does the filter keep the light of every chart? (leaks between charts that lie side by side in the map)
         h=S//k0; id_=ID[::k0,::k0].ravel(); v_=level(k0)[1].ravel(); g_=np.flatnonzero(v_&(id_>=0)); c_=np.bincount(id_[g_],minlength=len(CELL)); a_,b_=(np.bincount(id_[g_],q_.reshape(-1,3)[g_]@LUM,len(CELL))/np.maximum(c_,1) for q_ in(E[...,:3],e[::k0,::k0])); big=c_>=40; x_=(b_[big]+1e-6*a_.max())/(a_[big]+1e-6*a_.max()); log(id,'light kept per chart (>=40 texels)',int(big.sum()),'median %.3f'%np.median(x_),'0.1/1/5/95/99/99.9 %',np.percentile(x_,[.1,1,5,95,99,99.9]).round(2))
-    fl,fp=lift(id); fq=GN.get('floor',{}); fq=fq.get(ROOM+':'+id,fq.get(id,fq.get('via',0) if id.startswith('via_') else fq.get('default',0))) if ROOM!='proof' else 0
+    fl,fp=lift(id); st,PS[id]=spot(id); fq=GN.get('floor',{}); fq=fq.get(ROOM+':'+id,fq.get(id,fq.get('via',0) if id.startswith('via_') else fq.get('default',0))) if ROOM!='proof' else 0
     v0=level(k0)[1] if e.shape[0]==S//k0 else ok; v0=v0&~dead(S//v0.shape[0]).reshape(v0.shape) if ROOM!='proof' else v0; v0=v0 if v0.any() else ok; q0=(e@LUM)[v0]; q0=q0[::max(1,q0.size//200000)]; hi=float(np.median(q0)) if q0.size else 0.   # 'floor' in gains.json: this share of the room's usual light (middle of everything any light reaches, so the layout of the map does not matter) goes everywhere, so that nothing is 0
     if fq: log(id,'floor',fq,'usual light %.5f'%hi)
-    co=np.minimum(e[v0],4*hi+1e-12).mean(0); AD[id]=(fq*hi*co/max(float(co@LUM),1e-12)).astype('f4'); e=(e*fl+AD[id])*gain(id); LF[id]=fp*br; up=np.flipud(e); ud=np.flipud(D8).copy(); q={}
+    co=np.minimum(e[v0],4*hi+1e-12).mean(0); AD[id]=(fq*hi*co/max(float(co@LUM),1e-12)).astype('f4'); e=(e*fl+AD[id])*st*gain(id); LF[id]=fp*br; up=np.flipud(e); ud=np.flipud(D8).copy(); q={}
     if FMT in('exr','both'): exr(OUT/f'{ROOM}_{id}.exr',up); Image.fromarray(ud).save(OUT/f'{ROOM}_{id}_dir.webp',lossless=False,quality=92,method=4); q.update(exr=f'{ROOM}_{id}.exr',dir=f'{ROOM}_{id}_dir.webp')
     SM=(ROOT/'blender/light/small.on').exists()
     if SM: q.update(bch=f'{ROOM}_{id}.bch',dirbch=f'{ROOM}_{id}_dir.bch')
@@ -223,5 +276,5 @@ for t in J['tasks']:
         blt.write(OUT/f'{ROOM}_{id}.bch',up,6,np.flipud(ID>=0)); blt.write(OUT/f'{ROOM}_{id}_dir.bch',ud,7,np.flipud(ID[::2,::2]>=0),q=4.,slope=.25)
     files[id]=q; log(id,'max %.2f mean %.4f'%(e[ok].max(),e[ok].mean()),{f:round((OUT/f).stat().st_size/1e6,2) for f in q.values()})
 # probes: [layer][z][y][x][+x -x +y -y +z -z][rgb] in plan axes
-P=np.stack([gain(t['id'])*(probes(t['id'])*LF[t['id']]+AD[t['id']]) for t in J['tasks']]).astype(np.float16); P.tofile(OUT/f'{ROOM}_probes.bin'); log('probes',P.shape,'inside',int(inside.sum()))
+P=np.stack([gain(t['id'])*PS[t['id']]*(probes(t['id'])*LF[t['id']]+AD[t['id']]) for t in J['tasks']]).astype(np.float16); P.tofile(OUT/f'{ROOM}_probes.bin'); log('probes',P.shape,'inside',int(inside.sum()))
 if not ONLY: json.dump(dict(files=files,lm=dict(size=S,count=1,dir=True,dirExt='webp',dirScale=4,texelsPerMetre=round(J['tpm'])),probes=dict(file=f'{ROOM}_probes.bin',min=p['min'],max=p['max'],n=p['n'])),open(WORK/f'post_{QUAL}.json','w'),indent=1)

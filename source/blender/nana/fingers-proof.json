@@ -1,0 +1,33 @@
+[
+  {
+    "out": "review/nana/glass-grip.png",
+    "size": "1728x1080",
+    "chapter": 2,
+    "fresh": true,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.12,2.28,4.114],\"yaw\":139,\"pitch\":-20,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.world.doors.set('nana',false,{instant:true});h.act('door',.15,{id:'nana',grip:true,target:c.objects.pos('door_nana')});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/two-fingers.png",
+    "size": "1728x1080",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.79,2.35,4.078],\"yaw\":180,\"pitch\":-75,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('eyelid',.387,{id:'eyes'});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/cotton-grip.png",
+    "size": "1728x1080",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.181,1.61],\"yaw\":270,\"pitch\":-31,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',.34);h.act('cover',.34,{id:'mirror_hall',target:c.objects.pos('mirror_hall')});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/penny-at-eye.png",
+    "size": "1728x1080",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.751,2.344,3.968],\"yaw\":178,\"pitch\":-80,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('penny',.917,{id:'penny_1'});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/last-line.png",
+    "size": "1728x1080",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.3,1.26,1.58],\"yaw\":90,\"pitch\":-4,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.lights.set('hall','lamps',1);c.lights.snap();c.story.phone.draw();h.hold('phone');h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  }
+]

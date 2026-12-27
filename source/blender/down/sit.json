@@ -1,0 +1,13 @@
+[
+  {
+    "chapter": 1,
+    "at": "2.465,1.866,1.62",
+    "to": "2.18,1.226,.58",
+    "clip": 5.4,
+    "size": "1280x720",
+    "out": "review/DOWN/r3_sit.mp4",
+    "js": "(()=>{const G=window.__game,c=G.ctx;window.downSeat=[];window.downAudio={};window.downTrace=setInterval(()=>{for(const id of c.audio.info().active)if(/^sofa_|^lap_blanket/.test(id))window.downAudio[id]??=c.time.now},55);c.events.on('sofa',e=>window.downSeat.push({seated:e.seated,now:c.time.now}));return true})()",
+    "act": "(()=>{const G=window.__game,c=G.ctx;G.release();c.player.place(c.P(2.465,1.866,0),-108,-46);c.after(.51,()=>G.use('sofa'));c.after(3.7,()=>G.input({right:.64}));c.after(3.85,()=>G.input(null));})()",
+    "after": "(clearInterval(window.downTrace),{events:window.downSeat, cues:window.downAudio,audio:__game.ctx.audio.info().state, sitting:__game.ctx.player.sitting, room:__game.ctx.player.room, layers:__game.info().layers})"
+  }
+]

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import beats from './beats.js';
 import { makeKit, Co, clamp, lerp } from './kit.js';
 import { makeFx } from './fx.js';
+import { makeProps } from './props.js';
 import { makeDirector } from './director.js';
 import { makePool } from './pool.js';
 import { early } from './sets/early.js';
@@ -12,7 +13,7 @@ const SETS = { ...early, ...late };
 const BIG = new Set(['bath_face', 'vanity', 'penny_first', 'phone_ring', 'phone_call', 'bed_empty', 'stairs_mirror', 'feet', 'sheet_over', 'hunt_start', 'kitchen_chair', 'message', 'vigil', 'bed_sits_up', 'mirror_finale', 'reflection_stays', 'caught', 'machine_dies', 'house_silent']);
 
 export async function init(ctx) {
-  const k = makeKit(ctx, beats), active = new Map(); k.fx = makeFx(ctx, k);
+  const k = makeKit(ctx, beats), active = new Map(); k.fx = makeFx(ctx, k); k.props = makeProps(ctx, k); k.sheet = k.props.chairSheet(); k.torchCap = 1; k.bias = (ev) => { const x = ctx.engine?.exposure; if (x && !ctx.flags.sim) x.bias = ev; }; k.fixed = (ev) => { const x = ctx.engine?.exposure; if (x && !ctx.flags.sim) x.fixed = ev; };       // the camera must not make a dark scene bright again
 
   // ---- helpers that need the house
   k.real = (mod, fn) => { const m = ctx[mod]; return !!m && !m.standin && typeof m[fn] === 'function' && !m[fn].standin; };
@@ -35,6 +36,17 @@ export async function init(ctx) {
   k.hideCover = (id) => { if (!ctx.cloth?.standin) return null; ctx.cloth.cover(id, 0); return () => ctx.cloth.cover(id, 1); };
   k.breatheCover = (id, n) => { ctx.cloth?.breathe?.(id, n); };
   k.blackout = function* (s) { if (ctx.lights.cut) ctx.lights.cut('all', s); else { ctx.lights.flicker?.('all', { seconds: s, depth: 1, rate: 0 }); ctx.lights.dip?.(s, 1); ctx.events.emit('dark', { room: 'all', seconds: s }); } ctx.player.torchFail?.(s, 1); k.play('bulb_flicker', { gain: 0.35 }); yield s; };
+  // nothing at all: no lamp, no window, no torch, no sound but `keep`. The page itself is black too, so no lit thing can shine through
+  k.nothing = (s, keep = []) => { ctx.lights.cut?.('all', s, { night: 0, arc: 0 }); ctx.player.torchFail?.(s, 1); ctx.ui?.fade?.(1, 0); k.hush(s, keep); };
+  // The house goes down to `v` for a scene; the returned function gives every lamp back what it had
+  k.house = (v, fade = 1, night = 1, rooms = ['hall', 'landing', 'living', 'kitchen', 'bath', 'mudroom']) => { const L = ctx.lights; if (!L.goal) return () => {}; const was = rooms.map((r) => [r, L.goal(r, 'lamps'), L.goal(r, 'night')]); const put = (on, f) => { for (const [r, a, n] of was) { L.set(r, 'lamps', on ? a : Math.min(a, v), { fade: f }); L.set(r, 'night', on ? n : n * night, { fade: f }); } }; put(false, fade); const h = (f = 1) => put(true, f); h.down = (f = 1) => put(false, f); return h; };
+  // She is under-lit in every picture: the lamps of the room she is in sink while she is in it, and his flashlight gets weak where it touches her.
+  // Only if nobody else moved that lamp meanwhile: a changed goal becomes the new full value.
+  const sunk = new Map(), OWN = new Set(['stairs_mirror', 'bed_sits_up', 'vigil', 'caught', 'wake', 'mirror_finale', 'feet', 'kitchen_chair', 'bed_empty', 'vanity']);
+  function gloom(dt) { const G = beats.gloom, N = ctx.nana, L = ctx.lights, pl = ctx.player; if (!G || !N || !L?.goal) return; const here = !!ctx.body?.visible && ['hunt', 'reach', 'scripted'].includes(N.mode) && ![...active.keys()].some((id) => OWN.has(id)), room = here ? N.room : null; if (room && !sunk.has(room)) { const g = L.goal(room, 'lamps'); sunk.set(room, { base: g, mine: g, k: 1 }); }
+    for (const [r, g] of sunk) { const goal = L.goal(r, 'lamps'); if (Math.abs(goal - g.mine) > 1e-4) g.base = goal; const to = r === room ? G.lamps : 1; g.k = to < g.k ? Math.max(to, g.k - dt / G.fall * 2) : Math.min(to, g.k + dt / G.rise * 0.35); const v = g.k >= 1 ? g.base : Math.round(g.base * g.k * 50) / 50; if (Math.abs(v - goal) > 1e-4) L.set(r, 'lamps', v, { fade: 0.25 }); g.mine = v; if (g.k >= 1 && r !== room) sunk.delete(r); }
+    let cap = 1; if (here && pl.torchLevel > 0.05) { const q = N.pos.clone().setY(N.pos.y + 1.1), a = k.angleTo(q), d = pl.eye.distanceTo(q); if (a < G.cone + 12 && (ctx.world?.lineClear?.(pl.eye, q) ?? true)) cap = lerp(1, lerp(G.torchNear, G.torchFar, clamp((d - G.near) / (G.far - G.near))), clamp((G.cone + 12 - a) / 12)); }
+    k.torchCap += clamp(cap - k.torchCap, -dt * 4, dt * 1.4); if (k.torchCap < 0.995) pl.torchLevel = Math.min(pl.torchLevel, k.torchCap); }
   k.wallShadows = function* (list, msOn) { const L = ctx.lights, was = L.mains, s = k.fx.shadow(k.P(2.55, 0.268, -2.45), new THREE.Vector3(0, 0, -1), 1.5, 2.05, list); try { if (L.flash) L.flash('basement', msOn / 1000); else if (!was) { L.set('basement', 'lamps', 1); L.power(true, { circuits: ['basement'], instant: true }); } s.set(k.calmFlash ? 0.6 : 0.85); yield msOn / 1000; } finally { s.dispose(); if (!L.flash && !was) L.power(false, { instant: true }); } };
   k.doorFeet = function* () { const B = k.T('door_feet'), f = k.fx.gapFeet('nana'), pl = ctx.player; try { const n = () => { const q = ctx.world.stairAt(pl.pos); return q?.id === 'main' ? q.n : 0; }; const ok = yield [() => n() >= B.fromStep || pl.pos.y > 2.6, 150]; if (!ok) return; yield [() => n() > B.toStep || pl.pos.y > 2.6, 40]; k.director.small(14); yield* k.ramp(B.leave / 1000, (() => { let p = 0; return (t) => { f.move((t - p) * 0.9); p = t; }; })()); } finally { f.dispose(); } };
   // her steps on the ceiling: out of her room, over his head, and then wherever he goes
@@ -50,21 +62,25 @@ export async function init(ctx) {
 
   function run(id, args = {}) { const s = SETS[id]; if (!s) { console.warn('[scares] no scene', id); return Promise.resolve(); } scares.stop(id, true); k.emit(id, 'start'); let co = null; co = k.spawn((function* () { try { return yield* s.run(k, args); } finally { k.emit(id, 'end'); if (co && active.get(id) === co) active.delete(id); } })(), id); if (!co.done) active.set(id, co); return co.promise; }
 
-  // the slab of ice belongs to nobody's list: it comes while he reads the card, or at the kitchen clock
+  // the slab of ice belongs to nobody's list: a small false alarm after the second clock, when he is in the kitchen
   const ice = (wait) => { if (k.flags.ice || (ctx.story?.state?.chapter ?? 1) > 1) return; k.spawn((function* () { yield wait; const ok = yield [() => ctx.player.room === 'kitchen' && !k.big(), 90]; if (ok && !k.flags.ice) { k.flags.ice = true; run('ice_slab'); } })(), 'ice'); };
-  ctx.events.on('task', (e) => { if (e.id === 'card') ice(3.4); if (e.id === 'clock:kitchen') ice(4.5); if (e.done) k.director.small(1); });
+  ctx.events.on('task', (e) => { if (/^clock:/.test(e.id ?? '') && Object.keys(ctx.story?.state?.clocks ?? {}).length >= 2) ice(4.5); if (e.done) k.director.small(1); });
   // he is in the basement when chapter 5 begins: the chair he will wake and sit in stands as it should again
   ctx.events.on('chapter', (e) => { const y = k.flags.chairTurned, o = ctx.objects?.get?.('dy_vigil_chair'); if ((e.id ?? 0) >= 5 && y != null && o) { o.rotation.y = y; k.flags.chairTurned = null; } });
-  ctx.events.on('use', (e) => { if (e.id === 'penny_2' && e.phase === 'start' && !ctx.story?.state?.ringing) k.hush(4, ['phone_bell_ext', 'phone_bell_kitchen', 'you_breath_held']); });
+  ctx.events.on('use', (e) => { if (e.id === 'penny_2' && e.phase === 'start' && !ctx.story?.state?.ringing) k.hush(4, ['phone_bell_ext', 'phone_bell_kitchen', 'you_breath_held', 'penny_lay', 'coin_skin']); });
+
+  // he wakes in the chair, and she lies there differently. Never the same way twice in a row
+  ctx.events.on('respawn', (e) => { if (ctx.story?.state?.chapter === 5) run('wake', { deaths: e.deaths ?? 1 }); });
 
   const scares = {
     beats, kit: k, director: k.director, pool: k.pool, get active() { return [...active.keys()]; },
     list: Object.entries(SETS).map(([id, s]) => ({ id, title: s.title })),
     run,
+    stage(id, args = {}) { SETS[id]?.stage?.(k, args); },
     trigger(id, args = {}) { if (id.startsWith('pool:')) return Promise.resolve(k.pool.fire(id.slice(5))); const s = SETS[id]; if (!s) return Promise.resolve(); s.stage?.(k, args); return run(id, args); },
     stop(id, quiet) { const c = active.get(id); if (c) { active.delete(id); c.kill(); } if (id === 'phone_ring' && k.flags.ring) { k.flags.ring.kill(); k.flags.ring = null; } },
-    reset(chapter) { k.killAll(); active.clear(); k.pool.reset(); k.flags = { ice: (chapter ?? 0) > 1 }; if (!chapter) { k.pool.fresh(); k.mercy = 0; } if (k.cracked) { k.cracked.removeFromParent(); k.cracked = null; } k.director.reset(); if (ctx.nana) { ctx.nana.breath = null; ctx.nana.noFlicker = false; } },
-    update(dt) { if (dt <= 0) return; k.tick(dt); if (ctx.story?.playing !== false) k.director.update(dt); },
+    reset(chapter) { k.killAll(); k.bias(0); k.fixed(null); sunk.clear(); k.torchCap = 1; active.clear(); k.pool.reset(); k.flags = { ice: (chapter ?? 0) > 1 }; if (!chapter) { k.pool.fresh(); k.mercy = 0; } if (k.cracked) { k.cracked.removeFromParent(); k.cracked = null; } k.director.reset(); if (ctx.nana) { ctx.nana.breath = null; ctx.nana.noFlicker = false; } },
+    update(dt) { if (dt <= 0) return; k.tick(dt); gloom(dt); if (ctx.story?.playing !== false) k.director.update(dt); },
   };
   return scares;
 }

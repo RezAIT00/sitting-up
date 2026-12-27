@@ -1,6 +1,6 @@
 """Sizes of game/assets/rooms and which files nobody uses any more. python tools/bake/tidy.py [clean]   clean: removes unused pictures and light files older than 40 minutes (all made by web.py / post.py)"""
 import json,sys,time,struct,re; from pathlib import Path
-R=Path('D:/demos/sitting-up/game/assets/rooms'); I=[json.loads((R/f).read_text()) for f in('index.json','index_new.json')]; use=set()
+R=Path(__file__).resolve().parents[2]/'game/assets/rooms'; I=[json.loads((R/f).read_text()) for f in('index.json','index_new.json')]; use=set()
 def glb(f): b=f.read_bytes(); n=struct.unpack('<I',b[12:16])[0]; return json.loads(b[20:20+n])
 for x in I:
     for r,l in x.items():

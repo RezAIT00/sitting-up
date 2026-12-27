@@ -1,0 +1,22 @@
+[
+  {
+    "out": "review/nana/penny-close.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "fresh": true,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.754,2.312,3.968],\"yaw\":193,\"pitch\":-74,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('penny',.917,{id:'penny_1'});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/mirror.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.76,1.62],\"yaw\":270,\"pitch\":-11,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/hand-strip.png",
+    "fresh": true,
+    "chapter": 2,
+    "size": "2592x1620",
+    "js": "await (await import('./src/nana/body-review.js')).handStudies(__game,[async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[2.65,2.9,4.45],\"yaw\":178,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.player.torch(true);h.torch(true);h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.3,1.26,1.58],\"yaw\":90,\"pitch\":-4,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.lights.set('hall','lamps',1);c.lights.snap();c.story.phone.draw();h.hold('phone');h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[1.85,2.9,4.45],\"yaw\":178,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);h.hold('card');h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[1.85,2.9,4.45],\"yaw\":178,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);h.card.side(1);h.hold('card');h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.754,2.312,3.968],\"yaw\":193,\"pitch\":-74,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('penny',.917,{id:'penny_1'});h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[1,3.34,3.991],\"yaw\":180,\"pitch\":-35,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.objects.pose('dy_photo_p7',.47);h.act('photo',.51,{id:'photo_p7',target:c.objects.pos('photo_p7')});h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.17,2.61,4.215],\"yaw\":180,\"pitch\":-30,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.world.doors.set('nana',false,{instant:true});h.act('door',.15,{id:'nana',grip:true,target:c.objects.pos('door_nana')});h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.36,1.64],\"yaw\":270,\"pitch\":-27,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',.34);h.act('cover',.34,{id:'mirror_hall',target:c.objects.pos('mirror_hall')});h.update(.64);},async()=>{const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.76,1.62],\"yaw\":270,\"pitch\":-11,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);}])"
+  }
+]

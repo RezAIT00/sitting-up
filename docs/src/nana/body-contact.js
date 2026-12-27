@@ -2,6 +2,12 @@
 // sit-up a fold can move through the near corner *between* two clean samples.
 // All coordinates are local metres from the centre of the bed.
 export function clearPillow(x,y,z){
+  if(y<.023&&Math.abs(x)<.615){
+    // Let the edge drop only after it rounds the mattress piping.
+    const w=Math.min(1,Math.max(0,(.615-Math.abs(x))/.054));
+    const h=.0088+.0041*Math.exp(-((Math.abs(x)-.397)**2/.018));
+    y+=w*w*(3-2*w)*Math.max(0,h-y);
+  }
   if(y>.20||z>-.29||Math.abs(x)>.465)return y;
   const a=(z+.63)/.272,b=x/.373;
   const k=Math.max(Math.abs(a),Math.abs(b));

@@ -1,5 +1,8 @@
 // Samples exported from Blender. Each frame is a delta in 50-micron units, plus crease occlusion.
 import * as T from 'three';
+import {stairFoot,treadAt} from './body-step.js';
+import {bareFeet,footData,footNormal} from './body-feet.js';
+import {lawn} from './body-lawn.js';
 import {clearPillow} from './body-contact.js';
 const {sin,cos,PI,exp,abs,min,max,floor}=Math,clamp=x=>max(0,min(1,x));
 const asset=name=>new URL('../../assets/nana/'+name,import.meta.url).href;
@@ -18,9 +21,25 @@ async function frames(file){
   let b=await data(file+'.bin');
   if(new Uint8Array(b)[0]===31)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const [w,h,count,version]=new Uint16Array(b,0,4),n=w*h,raw=new Int16Array(b,8);
-  if(version!==1||raw.length!==n*4*count)throw Error('incomplete '+file+' cloth');
+  if((version!==1&&version!==2)||raw.length!==n*4*count)throw Error('incomplete '+file+' cloth');
   for(let i=n*4;i<raw.length;i++)raw[i]+=raw[i-n*4];
-  return {w,h,n,raw};
+  // Narrow tucked pleat over the lower ribs. In the contact frames at
+  // toe-off the inside and outside of this pleat trade places. Interpolating
+  // across them inverts individual triangles. Spread the lateral samples
+  // across the pinched interval, retaining vertical motion and fold depth.
+  if(file==='upright'&&version===2&&w===160&&h===177){
+    for(let f=1;f<=16;f++)for(let row=66;row<=108;row++){
+      const centre=f*4*n+row*w+85;
+      const k=smooth((row-66)/8)*smooth((108-row)/11);
+      const left=raw[centre-7],right=raw[centre+7];
+      for(let x=-6;x<=6;x++){
+        const index=centre+x;
+        const target=left+(right-left)*(x+7)/14;
+        raw[index]=Math.round(raw[index]+(target-raw[index])*k*smooth((7-abs(x))/4));
+      }
+    }
+  }
+  return {w,h,n,raw,version};
 }
 function binding(base,w,h,bed,lace){
   const segments=bed?w-1:w,m=segments+1;
@@ -32,11 +51,12 @@ function binding(base,w,h,bed,lace){
     if(i<segments&&k<off.length-1)index.push(j,j+1,r,r,j+1,r+1);
   }
   geo.setIndex(index);geo.setAttribute('position',points);geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  const tape=meshOf(geo,new T.MeshStandardMaterial({map:lace,roughness:.94,side:T.DoubleSide,alphaTest:.54}),'drawn_work');
+  const tape=meshOf(geo,new T.MeshPhysicalMaterial({map:lace,roughness:1,specularIntensity:0,side:T.DoubleSide,alphaTest:.54}),'drawn_work');
+  tape.material.userData.specular=0;
   tape.material.userData.translucency=.31;
   base.add(tape);
   const start=new T.Vector3(),dir=new T.Vector3(),n=new T.Vector3(),p=new T.Vector3();
-  return ()=>{
+  return steps=>{
     for(let i=0,j=0;i<m;i++){
       const index=(h-1)*w+(i%w);
       start.fromBufferAttribute(base.geometry.attributes.position,index);
@@ -44,7 +64,7 @@ function binding(base,w,h,bed,lace){
       n.fromBufferAttribute(base.geometry.attributes.normal,index);
       for(let k=0;k<off.length;k++,j++){
         p.copy(start).addScaledVector(dir,off[k]).addScaledVector(n,k===1||k===3?.00136:.00065);
-        if(!bed)p.y=max(.001,p.y);
+        if(!bed)p.y=max(steps?treadAt(steps,p.x,p.z)+.001:.001,p.y);
         points.setXYZ(j,p.x,p.y,p.z);
       }
     }
@@ -66,25 +86,63 @@ function gridNormals(p,n,w,h,bed,lo,hi){
   }
 }
 function surface(cache,material,bed,lace) {
-  const {w,h,n,raw:a}=cache;
+  const {w,h,n,raw:a}=cache,shaped=!bed&&cache.version===2;
   const geo=new T.BufferGeometry(),index=[],uv=new T.BufferAttribute(new Float32Array(n*2),2);
   const pos=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
   const dye=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
+  const transmission=shaped?new T.BufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage):null;
+  const hollow=shaped?new T.BufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage):null;
+  const depressions=shaped?new Float32Array(n):null;
+  if(shaped){
+    geo.setAttribute('cottonTransmission',transmission);
+    geo.setAttribute('hollow',hollow);
+  }
+  const chin=shaped?new Float32Array(n):null,lipShade=shaped?new Float32Array(n):null;
   const wear=new Float32Array(n),mask=new Float32Array(n),lip=new Float32Array(n),lower=new Float32Array(n);
   for(let j=0,i=0;j<h;j++)for(let k=0;k<w;k++,i++){
     const u=k/(bed?w-1:w),v=j/(h-1);
-    uv.setXY(i,u*(bed?3.3:4),1-v*5);
+    if(shaped){
+      // The grid is much denser at her brow. Ease the chart toward the
+      // crown without a seam at the back so the weave keeps its scale.
+      const front=sin((u-.5)*2*PI)/(2*PI);
+      // The free end pulls to one side below the jaw. Allow the weave
+      // to follow that bias so its sharp transverse laundry crease does
+      // not meet the deep vertical tuck at a right angle on the chest.
+      const bias=.282*smooth((v-.192)/.224);
+      uv.setXY(i,3*u-1.96*front*smooth((.412-v)/.191)+bias,1-(.589*v+.411*v*v)*3.04);
+    }else uv.setXY(i,u*(bed?3.3:4),1-v*5);
     if(j<h-1&&(!bed||k<w-1)){
       const b=k===w-1?i-k:i+1;index.push(i,i+w,b,b,i+w,b+w);
     }
     const stain=bell(u,.615,.045)*bell(v,.672,.078)*(.65+.24*sin(u*133+v*82)+.1*cos(u*51-v*40));
-    wear[i]=stain+.025*sin(u*36+sin(v*12))+.019*sin(37*v+u*87);
+    const halo=shaped?.117*bell(v,.383+.016*sin(24*u),.066)*bell(u,.623,.139)
+      +.089*bell(u,.374,.074)*bell(v,.593+.022*cos(40*u),.04)
+      +.248*smooth((v-.94)/.06)*(.66+.23*sin(u*71)+.11*cos(u*119)):0;
+    wear[i]=stain+halo+.025*sin(u*36+sin(v*12))+.019*sin(37*v+u*87);
     const x=a[i]/2e4,y=a[n+i]/2e4,z=a[2*n+i]/2e4;
     mask[i]=smooth((y-1.23)/.19);
     // Follow the oblique line of her mouth. The damp thread only darkens on the intake.
-    const mx=x+.021,my=y-1.393-.159*mx+.002*Math.cos(mx*122);
+    const mx=x+(shaped?.015:.021),my=y-(shaped?1.402:1.393)-(shaped?.061:.159)*mx+.002*Math.cos(mx*122);
+    // Diffuse the baked contact below the nose. The hollow itself still
+    // moves into shadow with every breath under the actual room lights.
+    if(shaped){
+      chin[i]=smooth((z-.112)/.05)*bell(mx,0,.061)*bell(my,-.021,.042);
+      // Follow the same material points as the eyelid impressions in
+      // the bake. Leave the bridge of the nose and both cheeks clear.
+      const tx=x+.017,front=smooth((z-.108)/.047);
+      // The brow occludes the dome of the orbit. The lower eyelid
+      // leaves a longer falloff. The bridge and cheek stay in the light.
+      const dx=abs(tx)-.028;
+      const dy=y-(1.468+.063*tx-8.2*dx*dx+.071*dx);
+      const eye=bell(dx,0,dx<0?.0135:.0176)*bell(dy,0,dy>0?.00515:.0159);
+      const ny=y-1.422-.14*abs(tx);
+      const nostril=bell(tx,0,.0145)*bell(ny,0,ny>0?.00445:.0058);
+      const cleft=bell(mx,0,.018)*bell(my,0,my>0?.00485:.0063);
+      depressions[i]=front*min(1,1.28*eye+.406*nostril+.24*cleft);
+      lipShade[i]=front*bell(mx,0,.0187)*bell(my,0,my>0?.0066:.0086);
+    }
     lip[i]=bed?bell((u-.5)*.996,0,.022)*bell(v,.181,.0077):
-      Math.exp(-((mx/.023)**4)-(my/.0108)**2)*smooth((z-.171)/.047);
+      Math.exp(-((mx/(shaped?.026:.023))**4)-(my/(shaped?.015:.0108))**2)*(shaped?smooth((z-.144)/.028):smooth((z-.171)/.047));
     lower[i]=smooth((v-.42)/.55);
   }
   // The polar simulation keeps a tiny opening at the crown for the solver.
@@ -109,21 +167,23 @@ function surface(cache,material,bed,lace) {
     } else if(s.walk>.0001){
       const start=s.stair>.5?17:1;j=start+floor(phase);k=start+(floor(phase)+1)%16;q=phase-floor(phase);weight=smooth(s.walk);
     }
-    const poseKey=[j,k,q,weight,s.turn,s.lean,s.tail,s.reveal,s.blend,s.settle,s.fast,s.stair,s.stairsDir,s.hang].join(',');
+    const poseKey=[j,k,q,weight,s.turn,s.lean,s.tail,s.reveal,s.blend,s.settle,s.fast,s.stair,s.stairsDir,s.hang,s.steps?.step,s.steps?.turn,s.steps?.base].join(',');
     const partial=poseKey===key;
     if(partial&&((bed&&s.sit<.01)||lastBreath===s.breath))return;
     key=poseKey;lastBreath=s.breath;
-    const lo=partial?Math.floor(h*.105):0,hi=partial?Math.ceil(h*.26):h;
+    const lo=partial?Math.floor(h*.105):0,hi=partial?Math.ceil(h*(shaped?.315:.26)):h;
     const A=j*4*n,B=k*4*n,r=1-weight,g=weight*q,b=weight-g;
     for(let y=0;y<h;y++){
       const t=y/(h-1);
-      const w=bed?smooth((.36-t)/.22):smooth((.30-t)/.17);
+      const w=bed?smooth((.36-t)/.22):shaped?smooth((.356-t)/.103):smooth((.30-t)/.17);
       sines[y]=sin(w*s.turn);cosines[y]=cos(w*s.turn);
 
     }
     const pull=clamp(s.reveal),tilt=1.543*smooth(s.sit);
     const cx=(a[A]+(a[B]-a[A])*q)*weight/2e4;
     const az=cos(tilt),ay=sin(tilt);
+    const weightShift=s.walk*sin(2*PI*f);
+    const drop=.012*abs(weightShift)+.004*s.walk*(1-cos(4*PI*f));
     for(let v=lo,i=lo*w;v<hi;v++){
       const sy=sines[v],cy=cosines[v],t=v/(h-1);
       const edge=bed?min(t,1-t):1-t,welt=edge<=.013?.876:edge<=.019?1:.97;
@@ -131,14 +191,25 @@ function surface(cache,material,bed,lace) {
         let x=(b*a[A+i]+g*a[B+i]+r*a[i])/2e4;
         let y=(b*a[A+n+i]+g*a[B+n+i]+r*a[n+i])/2e4;
         let z=(b*a[A+2*n+i]+g*a[B+2*n+i]+r*a[2*n+i])/2e4;
-        let ao=(b*a[A+3*n+i]+g*a[B+3*n+i]+r*a[3*n+i])/255*welt;
+        const ca=a[A+3*n+i],cb=a[B+3*n+i],cc=a[3*n+i];
+        let ao=(shaped?b*(ca&255)+g*(cb&255)+r*(cc&255):b*ca+g*cb+r*cc)/255*welt;
+        if(shaped){
+          const pass=(b*(ca>>>8)+g*(cb>>>8)+r*(cc>>>8))/63;
+          // A narrow gap above pale skin returns light to the fabric even
+          // in contact. The crown is the most strongly backlit part.
+          const scatter=.34*smooth((y-.27)/.48);
+          transmission.setX(i,pass+(1-pass)*scatter);
+          hollow.setX(i,1-.795*min(1,depressions[i]+.776*lipShade[i]*smooth(s.breath)));
+          ao+=.69*chin[i]*(welt-ao);
+          ao*=.942+.058*pass;
+        }
         if(bed){
           if(s.sit>.01){const draw=lip[i]*s.sit*s.breath;y-=.027*draw*az;z-=.027*draw*ay;ao*=1-.52*draw}
           if(s.settle)y+=s.settle*.009*smooth((y-.026)/.09)*smooth((.68-t)/.36)*sin(x*11+t*6);
           if(pull>0){
             // Gather the top section into soft rolls on the sternum.
             const limit=-.925+pull*(.553+.016*sin(12*x)+.009*cos(32*x));
-            const q=limit-z,contact=smooth((q+.075)/.134);
+            const q=limit-z,contact=smooth((q+.075)/.134)*smooth((.633-abs(x))/.198);
             const fall=smooth((.37-abs(x))/.235);
             z+=contact*(q+.044+.052*sin(q*15));
             y+=contact*((.025+.22*fall+.024*cos(16*q+3*x)+.009*sin(45*x+10*q))-y);
@@ -147,17 +218,29 @@ function surface(cache,material,bed,lace) {
             const center=.12+.65*ay+.035*az,depth=.035*ay-.65*az;
             const d=(y-center)*az+(z-depth)*ay;
             const axial=(y-center)*ay-(z-depth)*az;
-            const turn=s.turn*smooth((axial+.235)/.158);
+            // At rest the cotton outside the pillow is supported by the
+            // mattress. Only the folds around the head turn with her face.
+            const lifted=smooth((s.sit-.32)/.56);
+            const held=smooth((.278-abs(x))/.189);
+            const turn=s.turn*smooth((axial+.225)/.162)*(held+lifted*(1-held));
             const sn=sin(turn),cs=cos(turn);
             const dz=d*(cs-1)-x*sn;x=x*cs+d*sn;y+=dz*az;z+=dz*ay;
           }
         }else{
           const hole=lip[i];
           const wet=hole*smooth(s.breath);
-          z-=.031*wet;y+=.006*wet;ao*=1-.47*wet;
-          const pivot=.124,axis=cx-.04;
+          z-=(shaped?.0205:.031)*wet;y+=(shaped?.0028:.006)*wet;ao*=1-(shaped?.096:.47)*wet;
+          const pivot=shaped?.093:.124,axis=shaped?cx:cx-.04;
           const tx=(x-axis)*cy+(z-pivot)*sy;
           z=(z-pivot)*cy-(x-axis)*sy+pivot;x=tx+axis;
+          if(s.walk){
+            // Weight passes over the supporting hip. A smaller component
+            // reaches the shoulder, with the head held remarkably level.
+            const atHip=smooth((y-.16)/.575)*smooth((1.59-y)/.62);
+            x+=.023*weightShift*atHip;
+            y-=(drop+weightShift*x*.061)*atHip;
+            z+=.013*weightShift*atHip*x/.19;
+          }
           if(s.hang&&t>.51){
             // The same standing pose with the front edge caught up at the shins.
             const edge=(h-1)*w+u,at=a[A+n+edge]/2e4;
@@ -165,8 +248,20 @@ function surface(cache,material,bed,lace) {
             y+=smooth((t-.51)/.49)*(lift-at);
           }
           z+=s.tail*lower[i];
-          if(s.stair<.01)y=max(.001,y);
-          else if(t>.57){
+          if(s.stair<.01){
+            const hem=smooth((t-.768)/.172);
+            const part=hem*smooth((z+.034)/.173);
+            y=max(.001,y+s.walk*part*(.069+.014*cos(24*x+2*PI*f)));
+            // Let the heavy back corners brush the ground as her foot drags.
+            if(s.walk&&t>.94)y-=min(.052,y-.001)*smooth((t-.94)/.06)*(1-part)*s.walk;
+          }else if(s.steps&&t>.566){
+            const support=treadAt(s.steps,x,z);
+            const sole=smooth((t-.758)/.224);
+            const exposed=smooth((z+.042)/.164)*.091*sole;
+            const drag=smooth((t-.917)/.083)*smooth((.07-z)/.216);
+            const height=max(support+.004+exposed,y+support*.5*sole+.047*sole-.039*drag);
+            y+=(height-y)*smooth((t-.566)/.244)*s.stair;
+          }else if(t>.57){
             // Bend the train up over the next tread. Feet still use their own contact curves.
             const slope=.736*(z+.035)*s.stairsDir;
             const w=smooth((t-.57)/.35)*s.stair;
@@ -188,71 +283,37 @@ function surface(cache,material,bed,lace) {
       }
     }
     gridNormals(pos.array,normal.array,w,h,bed,max(0,lo-1),min(h,hi+1));
+    if(transmission)transmission.needsUpdate=hollow.needsUpdate=true;
     for(const attrib of [pos,dye,normal]){
       // Several controls can change between draws. A breath after a full pose
       // must never replace the pending upload with only the rows at the mouth.
       attrib.needsUpdate=true;
     }
-    if(!partial)trim();
+    if(!partial)trim(s.steps);
   }
   return {mesh,pose,transition};
-}
-function feet(bytes) {
-  const mat=new T.MeshStandardMaterial({color:0xd3bcb3,vertexColors:true,roughness:.74});
-  let offset=0;
-  return [-1,1].map(side=>{
-    const [n,k]=new Uint32Array(bytes.slice(offset,offset+8));offset+=8;
-    const p=new Float32Array(bytes.slice(offset,offset+n*12));offset+=n*12;
-    const idx=new Uint16Array(bytes.slice(offset,offset+k*2));offset+=k*2;
-    const parts=new Uint8Array(bytes,offset,n*2);offset+=n*2;
-    const c=new T.BufferAttribute(new Float32Array(n*3),3);
-    for(let i=0;i<n;i++){
-      const [x,y,z]=p.subarray(i*3,i*3+3);
-      // Taper the cropped shin into the leg under the coverlet.
-      p[3*i+2]-=.037*smooth((y-.136)/.085);
-      const toe=smooth((z-.088)/.055),shade=(.55+.33*smooth(y/.035))*(1-.4*smooth((y-.086)/.16));
-      const varicose=bell(x,.02*sin(33*y+13*z),.0035)*bell(y,.075,.048);
-      const nail=parts[i*2]/255,veins=1-.064*sin(250*x+223*y+137*z)*cos(236*z-73*x);
-      c.setXYZ(i,veins*shade*(.94-.12*varicose+nail*.16),shade*(.96-.14*toe+.18*nail),shade*(1.04-.09*toe-.11*nail));
-    }
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setAttribute('color',c);
-    geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals();
-    const mesh=meshOf(geo,mat,side<0?'opal_foot_R':'opal_foot_L');
-    const rest=p.slice();let raised=false;
-    mesh.userData.setHem=hang=>{
-      hang=!!hang;if(hang===raised)return;
-      raised=hang;
-      p.set(rest);
-      if(hang)for(let i=0;i<n;i++){
-        const x=p[3*i],y=p[3*i+1],z=p[3*i+2];
-        const toe=smooth((z-.066)/.076);
-        p[3*i]=x*(1+(side>0?.16:.054)*toe);
-        p[3*i+1]=y*(1-(side>0?.161:.043)*toe)+.086*smooth((y-.169)/.072);
-      }
-      geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();
-    };
-    return mesh;
-  });
 }
 function advance(q,s,side){
   const t=q-floor(q),u=max(0,(t-.5)*2),stairs=s.stair*s.stairsDir;
   const stride=.42+.28*s.fast-.17*s.stair;
   const dy=-stairs*.184*(2*t-.5)+stairs*.368*smooth(u);
-  return [(dy+(.056+.094*s.stair+.031*s.fast)*sin(PI*u)**2)*s.walk,
+  const dragging=side<0&&!s.stair&&!s.fast;
+  return [(dy+((dragging?.009:.056)+.094*s.stair+.031*s.fast)*sin(PI*u)**2)*s.walk,
     ((.5-2*t+2*smooth(u))*stride)*s.walk];
 }
 let shared;
 export async function loadCloth(){
   const loader=new T.TextureLoader();
-  const [beddata,standdata,footdata,map,normalMap,lace]=await(shared??=Promise.all([
-    frames('bed'),frames('upright'),data('feet.bin'),loader.loadAsync(asset('cotton.webp')),loader.loadAsync(asset('cotton-n.webp')),loader.loadAsync(asset('eyelet.webp'))]));
+  const [beddata,standdata,footdata,dermis,skin,map,normalMap,lace]=await(shared??=Promise.all([
+    frames('bed'),frames('upright'),footData(),footNormal(),lawn(),loader.loadAsync(asset('percale.webp')),loader.loadAsync(asset('percale-n.webp')),loader.loadAsync(asset('eyelet.webp'))]));
   map.colorSpace=lace.colorSpace=T.SRGBColorSpace;lace.wrapS=T.RepeatWrapping;lace.anisotropy=4;
   for(const tex of [map,normalMap]){tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4}
-  const mat=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.55,.55),roughness:.91,
+  const mat=new T.MeshPhysicalMaterial({map,normalMap,color:0xfdfdfd,normalScale:new T.Vector2(.92,.92),roughness:1,specularIntensity:0,
     vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide});
-  mat.userData.translucency=.46;
-  const up=surface(standdata,mat,false,lace),bed=surface(beddata,mat,true,lace),pair=feet(footdata);
+  mat.userData.kind='sheet';mat.userData.translucency=.41;mat.userData.specular=0;
+  const over=mat.clone();
+  over.normalScale.set(.61,.61);over.userData.translucency=.594;
+  const up=surface(standdata,over,false,lace),bed=surface(beddata,mat,true,lace),pair=bareFeet(footdata,skin,dermis);
   const group=new T.Group();group.name='opal_cotton';group.add(up.mesh,bed.mesh,...pair);
   function sample(lying,s){
     up.mesh.visible=!lying;bed.mesh.visible=lying;
@@ -262,8 +323,20 @@ export async function loadCloth(){
       m.userData.setHem(s.hang);
       m.rotation.set(lying?-PI/2+(i?.089:.033):0,s.hang?-side*.072:0,lying?-side*(i?.356:.465):0,'ZXY');
       const [dy,dz]=advance((s.phase-PI/2)/(2*PI)+(i?0:.5),s,side);
-      if(lying)m.position.set(side*.079,.062,.808+(i?.008:-.022));
-      else m.position.set(side*.074,dy,-.038+.38*s.chair+dz);
+      if(!lying&&s.steps){
+        const [x,y,z,pitch,yaw]=stairFoot(s.steps,side);
+        m.position.set(x,y,z);
+        m.rotation.set(pitch,yaw,0,'YXZ');
+      }else if(lying)m.position.set(side*.079,.062,.808+(i?.008:-.022));
+      else{
+        const phase=(s.phase-PI/2)/(2*PI)+(i?0:.5),t=phase-floor(phase);
+        const u=max(0,2*t-1),arc=sin(PI*u)**2;
+        const drag=side<0&&!s.fast&&!s.stair;
+        const angle=s.walk*arc*(drag?.043:.202)*cos(PI*u);
+        m.rotation.x=angle;
+        const lift=max(0,angle*.174,-angle*.053);
+        m.position.set(side*(.074+.012*arc*s.walk),dy+lift,-.038+.38*s.chair+dz);
+      }
     }
   }
   return {group,sample,transition:lying=>(lying?bed:up).transition()};

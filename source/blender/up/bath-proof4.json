@@ -1,0 +1,14 @@
+[
+  {
+    "room": "bath",
+    "at": "5.457,7.956,4.532",
+    "to": "4.81,8.005,4.518",
+    "fov": 55,
+    "chapter": 3,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.pressPose('bath',{press:1,mouth:1,t:.22});return c.errors})()",
+    "wait": 0.18,
+    "query": "new=1",
+    "size": "1600x900",
+    "out": "review/UP/bath-after.png"
+  }
+]

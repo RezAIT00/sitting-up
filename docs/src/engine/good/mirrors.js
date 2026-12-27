@@ -22,7 +22,7 @@ const frag = (head) => `${head}\n${COMMON}${SHARED}${ENCODE}${ROOMS}${REFLECT}
 export class Mirrors {
   constructor(renderer, plan, shared, NR) {
     this.renderer = renderer; this.shared = shared; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = false; this.head = `#define NR ${NR}`; this.map = new Map(); this.want = {}; for (const m of plan.mirrors) this.want[m.id] = { n: new THREE.Vector3(m.normal[0], m.normal[2], -m.normal[1]).normalize(), room: m.room };
-    this.group = new THREE.Group(); this.group.name = 'mirrors'; this.alone = new Map();
+    this.far = 99; this.group = new THREE.Group(); this.group.name = 'mirrors'; this.alone = new Map();
     const stop = (vertexShader, order, colorWrite) => { const x = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader: 'layout(location=0) out vec4 o; void main(){ o=vec4(0.,0.,0.,1.); }', uniforms: { uC: { value: V() }, uN: { value: V() }, uE: { value: 0 } }, depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide, colorWrite })); x.frustumCulled = false; x.matrixAutoUpdate = false; x.renderOrder = order; x.visible = false; x.userData.engine = true; x.name = 'mask'; this.group.add(x); return x; };
     this.shut = stop('void main(){ gl_Position=vec4(position.xy,-1.,1.); }', -1e6, false);
     this.open = stop('uniform vec3 uC,uN; uniform float uE; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec3 d=w.xyz-uC; d-=uN*dot(d,uN); w.xyz+=d*(uE/max(length(d),1e-4)); gl_Position=projectionMatrix*viewMatrix*w; gl_Position.z=gl_Position.w; }', -1e6 + 1, true);
@@ -40,6 +40,8 @@ export class Mirrors {
     let s = 0; for (const c of id) s = (s * 31 + c.charCodeAt(0)) % 97;
     const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag(this.head), uniforms: { ...loose(this.shared), tMirror: { value: null }, uLive: { value: 0 }, uOld: { value: 1 }, uSeed: { value: s }, uGlass: { value: new THREE.Vector2(...size) }, uTex: { value: new THREE.Matrix4() } }, side: THREE.DoubleSide }); m.userData.engine = true; m.uniformsGroups = [this.shared.block]; return m;
   }
+  // the dark glass of the phone (SCARES, fx.js, blackPhone) is this shader with one line changed: built once behind the loading screen, not while she stands behind you
+  phone() { const m = this.material([0.0695, 0.1475], 'hand'); m.fragmentShader = m.fragmentShader.replace('o=vec4(encHdr(c),1.);', 'c=c*vec3(.42,.445,.49)+vec3(.0006,.0007,.0009)/max(uExposure,1e-3); o=vec4(encHdr(c),1.);'); return m; }
   // a delivered room brings the real glass: the stand-in goes
   adopt(mesh) {
     const id = mesh.name.replace(/^mi_/, ''), old = this.map.get(id), g = mesh.geometry; let grey = false; for (let o = mesh; o; o = o.parent) if (/^grey_/.test(o.name)) grey = true;
@@ -61,7 +63,7 @@ export class Mirrors {
     const out = []; for (const m of this.map.values()) {
       m.live = false; if (!m.on || m.covered >= 0.995 || !shown(m.mesh)) continue; this.frame(m); _a.setFromMatrixPosition(cam.matrixWorld);
       if (_b.copy(_a).sub(m.c).dot(m.n) <= 0.01) continue; if (!m.corners.length) continue;
-      _p.copy(m.c); const rad = Math.hypot(...m.size.slice(0, 2)) / 2; if (!frustum.intersectsSphere(new THREE.Sphere(_p, rad))) continue; out.push(m);
+      _p.copy(m.c); const rad = Math.hypot(...m.size.slice(0, 2)) / 2; if (!frustum.intersectsSphere(ball.set(_p, rad)) || (_b.length() - rad > this.far && !m.only && !m.show.size)) continue; out.push(m);
     } return out;
   }
   render(scene, camera, list, before) {
@@ -109,4 +111,4 @@ export class Mirrors {
   live(on) { for (const m of this.map.values()) { const u = m.mesh.material.uniforms; u.uLive.value = on && m.live ? 1 : 0; u.tMirror.value = on && m.live ? this.rt.texture : null; } }
   reflectPoint(m, p, out) { return out.copy(p).addScaledVector(m.n, -2 * _b.copy(p).sub(m.c).dot(m.n)); }
 }
-const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const ball = new THREE.Sphere(), shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };

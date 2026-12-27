@@ -119,5 +119,5 @@ vals=np.array([X,Y,rest,*samples])
 arr=np.int16(np.rint(vals*24000))
 raw=struct.pack('<3H',w,h,5)+arr.astype('<i2').tobytes()
 data=gzip.compress(raw,compresslevel=6,mtime=0)
-(root/'game/assets/nana/pressure.bin').write_bytes(data)
+(root/'tmp/nana/pressure-v1.bin').write_bytes(data)  # Legacy study. UP publishes the current format.
 print('bath contact surface',len(data),'peak',vals[3].max())

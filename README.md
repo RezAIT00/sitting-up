@@ -6,13 +6,18 @@ A first-person horror game that runs in the browser. Nana died this afternoon. T
 
 Wear headphones and turn the lights off. The game has sudden loud sounds and flashing lights. There is a setting that makes the loudest moments softer.
 
-> **Early version, December 27, 2026.** The whole night can be played to both endings, but it isn't finished. You don't have visible hands yet, the basement and the mudroom are rough, and only some of the rooms have their better light.
+One night takes 15 to 20 minutes and has two endings. The game saves by itself.
 
 ## What you need
 
-- A PC with a dedicated graphics card and a current version of Edge or Chrome. It was built and tested on an RTX 3090. Smaller cards haven't been tested yet.
-- A fast connection. The first start loads well over 100 MB.
+- A PC with a dedicated graphics card and a current version of Edge or Chrome. It was built and tested on an RTX 3090. Laptops without a graphics card start on the Low setting, but nobody has tested one yet.
+- A fast connection. The first start loads about 230 MB.
 - **If it stutters on a laptop or a PC with two graphics chips:** open Windows Settings > System > Display > Graphics, pick your browser and choose High performance.
+
+## Known flaws
+
+- In one of the two endings she looks wrong when you see her from the side, close to the end. This is being repaired.
+- A few single bright pixels can show on the basement floor.
 
 ## Controls
 

@@ -1,0 +1,12 @@
+// CHECK: is the sound late in the recorder or in the game? In the real game, through the real picture browser: a white flash painted over the finished frame and a sound started in the same frame.
+//   node tools/look/synctest-game.mjs [sound] [sound]     three raw clicks, then each game sound three times through ctx.audio.play. Read with: python tools/look/sync.py <clip> --game
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { ROOT } from '../serve.mjs';
+const S = process.argv.slice(2).length ? process.argv.slice(2) : ['hit_cloth_face', 'hit_mirror_stairs'], plan = [null, null, null, ...S.flatMap((s) => [s, s, s])];
+const act = `(() => { const cv = __look.canvas(), gl = cv.getContext('webgl2'), A = __game.ctx.audio, ac = __look.taps.find((t) => t.ctx.state === 'running').ctx, plan = ${JSON.stringify(plan)}, t0 = performance.now() + 1200; let n = 0, until = 0;
+  const paint = () => { const now = performance.now(); if (n < plan.length && now >= t0 + n * 2200) { until = now + 200; const s = plan[n++]; if (s) A.play(s, { bus: 'hit' }); else { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 900; g.gain.value = .6; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .15); } }
+    if (now < until) { const sc = gl.isEnabled(gl.SCISSOR_TEST), fb = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), cc = gl.getParameter(gl.COLOR_CLEAR_VALUE), cm = gl.getParameter(gl.COLOR_WRITEMASK); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(...cc); gl.colorMask(...cm); if (sc) gl.enable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); }
+    if (n < plan.length || now < until) requestAnimationFrame(paint); };
+  requestAnimationFrame(paint); })()`;
+const f = path.join(ROOT, 'tmp/check/synctest-game.json'); fs.writeFileSync(f, JSON.stringify([{ room: 'closet', from: 'door', chapter: 1, clip: Math.ceil(1.2 + plan.length * 2.2 + 1), lead: 0, act, out: 'review/CHECK/robot/synctest_game.mp4' }]));
+console.log(spawnSync('node', ['tools/look.mjs', '--as', 'CHECK', '--batch', f], { cwd: ROOT, encoding: 'utf8' }).stdout.slice(-600));
+console.log(spawnSync('python', [path.join(ROOT, 'tools/look/sync.py'), path.join(ROOT, 'review/CHECK/robot/synctest_game.mp4'), '--game'], { encoding: 'utf8' }).stdout);

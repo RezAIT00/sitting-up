@@ -9,7 +9,7 @@ import numpy as np
 from math import sin,cos,pi,tau
 from scipy.ndimage import gaussian_filter
 import random,sys
-A=Path('D:/Blender Videos/backyard-pov/assets')
+A=Path(os.environ.get('UP_SCAN_ROOT',str(Path(__file__).resolve().parents[2]/'downloads'/'UP')))
 OUT=Path(__file__).resolve().parent/'maps'
 R=np.random.default_rng(37801)
 rng=random.Random(4610)

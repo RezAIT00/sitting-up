@@ -13,16 +13,25 @@ const left = () => BUDGET - (Date.now() - T0);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toTimeString().slice(0, 8), ...a);
 const readJSON = (f, d = null) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-const writeJSON = (f, v) => { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1)); fs.renameSync(f + '.tmp', f); };
+// Windows refuses to rename onto a file somebody is reading at that moment: try again for half a second, then write into the file itself
+const writeJSON = (f, v) => {
+  fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 1));
+  for (let i = 0; ; i++) try { return fs.renameSync(f + '.tmp', f); } catch (e) { if (!['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; if (i >= 20) return fs.writeFileSync(f, JSON.stringify(v, null, 1)); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25); }
+};
 const within = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} took longer than ${(ms / 1000).toFixed(0)} s`)), ms); })]).finally(() => clearTimeout(t)); };
-const beat = (now) => writeJSON(path.join(HERE, 'worker.json'), { pid: process.pid, started: new Date(T0).toISOString(), now, at: Date.now() });
+const beat = (now) => { try { writeJSON(path.join(HERE, 'worker.json'), { pid: process.pid, started: new Date(T0).toISOString(), now, at: Date.now() }); } catch (e) { log('     sign of life not written:', e.code ?? e.message); } };
 
 // a page that loses the graphics context while loading does so for everybody: its requests wait until a file changes, they don't burn the turn
 const BROKEN = path.join(HERE, 'broken.json'), pageOf = (r) => r.page.split('?')[0], stampOf = (r) => Math.max(newest(path.join(ROOT, 'game')), r.page.startsWith('game/') ? 0 : newest(path.dirname(path.join(ROOT, pageOf(r)))));
 const held = (r) => { const b = readJSON(BROKEN, {})[pageOf(r)]; return !!b && b.stamp === stampOf(r); };
 const setBroken = (r, error) => { const b = readJSON(BROKEN, {}); if (error) b[pageOf(r)] = { stamp: stampOf(r), at: Date.now(), error }; else if (b[pageOf(r)]) delete b[pageOf(r)]; else return; writeJSON(BROKEN, b); };
+const edge = (L) => { const i = L.findIndex(([, p]) => p.includes('walk3')); return i < 0 ? 4.5 : i - .5; }; let EDGE = 4.5;
+// who goes first is not code: tools/look/first.json, [role, pattern on folder/file name] in order, read again before every picture (MANAGER decides the order)
+const ranked = (r) => { const n = (r.out ?? '').split(/[\\/]/), f = n.at(-1); let L = []; try { L = JSON.parse(fs.readFileSync(path.join(HERE, 'first.json'), 'utf8')); } catch {} EDGE = edge(L); const i = L.findIndex(([w, p]) => { const x = new RegExp(p); return r.who === w && (x.test(f) || (!p.startsWith('^') && x.test(n.join('/')))); }); if (i >= 0) { r.first = true; r.rank = i; }
+  // the lines above CHECK's rooms ("walk3") always go first, in order (MANAGER). Everybody else: after 15 minutes they stand right behind those, oldest first (long jobs have their own rule)
+  if (Date.now() - r.created > 15 * 60000 && (r.rank ?? 40) > edge(L) && !((r.afterTimeout ?? 0) > 100)) { r.first = true; r.rank = edge(L); } return r; };
 function waiting() {
-  return fs.readdirSync(Q).filter((f) => f.endsWith('.json')).map((f) => readJSON(path.join(Q, f))).filter(Boolean).sort((a, b) => a.created - b.created);
+  return fs.readdirSync(Q).filter((f) => f.endsWith('.json')).map((f) => readJSON(path.join(Q, f))).filter(Boolean).map(ranked).sort((a, b) => a.created - b.created);
 }
 // newest change under game/ (and the test page's folder), so a page is reused only while nothing changed
 function newest(dir, depth = 0) {
@@ -98,10 +107,10 @@ async function openPage(r) {
   page.on('crash', () => { c.crashed = true; c.log.push('EXCEPTION: the page crashed'); });
   await page.addInitScript(inPage, !!r.keepSave);
   await page.setViewportSize({ width: r.size[0], height: r.size[1] });
-  const t = Date.now(); const u = r.page + (r.page.startsWith('game/index.html') ? (r.page.includes('?') ? '&' : '?') + (r.bot ? 'bot=1' : 'look=1') : '');
+  const t = Date.now(); c.openedAt = t; const u = r.page + (r.page.startsWith('game/index.html') ? (r.page.includes('?') ? '&' : '?') + (r.bot ? 'bot=1' : 'look=1') : '');
   const res = await page.goto(`${srv.url}/${u}`, { waitUntil: 'load', timeout: Math.min(45000, Math.max(5000, left())) });
   if (res && res.status() >= 400) throw new Error(`there is no page /${r.page} (${res.status()})`);
-  const crowd = waiting().some((q) => q.who !== r.who), patience = crowd ? Math.min(25, r.loadTimeout) : r.loadTimeout; let dead = false;
+  const crowd = waiting().some((q) => q.who !== r.who), patience = crowd ? Math.max(60, r.loadTimeout) : r.loadTimeout; let dead = false;
   const wait = within(page.evaluate(async (max) => {
     const t0 = performance.now(), sec = () => (performance.now() - t0) / 1000;
     for (;;) {
@@ -130,8 +139,8 @@ const CLEAN = () => { const k = window.__look.kids; if (!k) throw new Error('not
 const runJs = (page, js) => within(page.evaluate(async (s) => { const v = await window.__look.run(s); try { return JSON.parse(JSON.stringify(v ?? null)); } catch { return String(v); } }, js), 60000, '--js');
 
 // real keys and a real mouse, like a player's: r.play = [{press:'Escape'},{hold:'KeyW',s:2},{turn:[30,-5],s:1},{click:[.5,.5]},{text:'Settings'},{wait:1},{until:'js',max:20},{js:'...'},{shot:'review/CHECK/x.png'}]
-async function play(page, steps) {
-  const v = page.viewportSize(), res = []; let mx = v.width / 2, my = v.height / 2; const t0 = Date.now();
+async function play(page, steps, res = []) {
+  const v = page.viewportSize(); let mx = v.width / 2, my = v.height / 2; const t0 = Date.now();
   for (const k of steps) { const at = +((Date.now() - t0) / 1000).toFixed(1);
     if (k.press) { const dl = k.download ? page.waitForEvent('download', { timeout: 25000 }).catch((e) => ({ fail: String(e).slice(0, 200) })) : null; await page.keyboard.press(k.press, { delay: 70 }); if (dl) { const d = await dl; if (d.fail) res.push({ at, download: false, why: d.fail }); else { const f = path.resolve(ROOT, k.download, d.suggestedFilename()); fs.mkdirSync(path.dirname(f), { recursive: true }); await d.saveAs(f); res.push({ at, download: f, bytes: fs.statSync(f).size }); } } } else if (k.hold) { await page.keyboard.down(k.hold); await sleep((k.s ?? 1) * 1000); await page.keyboard.up(k.hold); }
     else if (k.down) await page.keyboard.down(k.down); else if (k.up) await page.keyboard.up(k.up);
@@ -142,7 +151,7 @@ async function play(page, steps) {
     if (k.wait) await sleep(k.wait * 1000);
     if (k.until) { const end = Date.now() + (k.max ?? 20) * 1000; let ok = false; while (!ok && Date.now() < end) { ok = await page.evaluate((s) => { try { return !!(0, eval)(s); } catch { return false; } }, k.until); if (!ok) await sleep(100); } res.push({ at, until: k.until.slice(0, 60), ok, took: +((Date.now() - t0) / 1000 - at).toFixed(1) }); }
     if (k.js) res.push({ at, js: await runJs(page, k.js).catch((e) => String(e).slice(0, 300)) });
-    if (k.shot) { const f = path.resolve(ROOT, k.shot); if (!f.toLowerCase().startsWith(ROOT.toLowerCase() + path.sep)) throw new Error('shot must stay inside the project'); fs.mkdirSync(path.dirname(f), { recursive: true }); const a = Date.now(); await page.screenshot({ type: 'png', path: f }); res.push({ at, shot: k.shot, ms: Date.now() - a }); }
+    if (k.shot) { const f = path.resolve(ROOT, k.shot); if (!f.toLowerCase().startsWith(ROOT.toLowerCase() + path.sep)) throw new Error('shot must stay inside the project'); fs.mkdirSync(path.dirname(f), { recursive: true }); const a = Date.now(); const bad = await page.screenshot({ type: 'png', path: f, timeout: 12000 }).then(() => null, (e) => String(e.message ?? e).split('\n')[0]); res.push({ at, shot: k.shot, ms: Date.now() - a, ...(bad ? { failed: bad } : {}) }); if (bad) log('play: no picture', k.shot, bad); }
   }
   return res;
 }
@@ -152,10 +161,14 @@ async function serve(r) {
   fs.mkdirSync(path.dirname(out), { recursive: true }); try { fs.rmSync(out, { force: true }); } catch {}
   let c = null; last = null;
   try {
+    // a test room that is already live (its zt_ files are gone) needs no page to say so
+    if (r.js?.includes('zt_')) { const l = /of\s*(\[[^\]]*\])/.exec(r.js)?.[1]; let rooms = []; try { rooms = JSON.parse(l); } catch {} const gone = rooms.filter((x) => !fs.existsSync(path.join(ROOT, 'game/assets/rooms', `zt_${x}.json`))); if (gone.length) throw new Error(`the test files of ${gone.join(', ')} are gone, that room is live already: ask again without them`); }
     c = await openPage(r); const { page } = c;
     if (r.size) await page.setViewportSize({ width: r.size[0], height: r.size[1] });
     if (c.ready === 'no flag') ans.warnings.push('the page sets neither __game.ready nor window.__ready; I waited 3 s and took what was there');
-    else if (c.ready !== 'ok') ans.warnings.push(c.ready === 'late' ? `the page was NOT READY after ${r.loadTimeout} s; the picture shows whatever was there` : `the page's ready promise ${c.ready}`);
+    // late at the start does not mean late for ever: look again before every picture (a busy machine needs longer)
+    if (c.ready === 'late') c.ready = await within(page.evaluate(async (ms) => { const p = window.__game?.ready ?? window.__ready; if (p === true) return 'ok'; if (!p || typeof p.then !== 'function') return 'late'; return Promise.race([p.then(() => 'ok', (e) => 'failed: ' + (e?.message ?? e)), new Promise((r) => setTimeout(() => r('late'), ms))]); }, Math.min(15000, Math.max(1000, left() - 20000))), 20000, 'ready').catch(() => 'late');
+    if (c.ready !== 'ok' && c.ready !== 'no flag') ans.warnings.push(c.ready === 'late' ? `the page was NOT READY ${Math.round((Date.now() - c.openedAt) / 1000)} s after opening; the picture shows whatever was there` : `the page's ready promise ${c.ready}`);
     await page.evaluate((h) => { let s = document.getElementById('__lookcss'); if (!s) { s = document.createElement('style'); s.id = '__lookcss'; document.head.append(s); } s.textContent = h ? '' : '#ui,[data-ui]{visibility:hidden!important}'; }, !!r.ui);
     if (r.cam) { const v = await within(page.evaluate(async (k) => { const v = await window.__look.camera(k); return v === 'none' ? 'none' : v === false ? 'refused' : 'ok'; }, r.cam), 15000, 'teleport'); if (v !== 'ok') ans.warnings.push(v === 'none' ? 'THE CAMERA WAS NOT SET: the page has neither __game.teleport nor window.__camera' : 'THE CAMERA WAS NOT SET: teleport returned false'); }
     if (r.spot) await within(page.evaluate((s) => window.__game.teleport(s), r.spot), 15000, 'teleport to the spot');
@@ -176,7 +189,9 @@ async function serve(r) {
       if (ans.image.std < 1.2) { ans.blank = true; throw new Error(`the picture is BLANK (one flat colour, brightness ${ans.image.mean} of 255). It was written anyway`); }
       if (ans.image.p95 < 12) ans.warnings.push(`the picture is almost black (95% of it is darker than ${ans.image.p95} of 255)`);
     }
-    if (r.play) { if (cur) { cur.dirty = true; } ans.play = await within(play(page, r.play), (r.afterTimeout ?? 60) * 1000, 'play'); if (r.kind === 'still') fs.writeFileSync(out, await page.screenshot({ type: 'png' })); }
+    if (r.play) { if (cur) { cur.dirty = true; } ans.play = []; await within(play(page, r.play, ans.play), (r.afterTimeout ?? 60) * 1000, 'play'); if (r.kind === 'still') fs.writeFileSync(out, await page.screenshot({ type: 'png' })); }
+    // a script after the picture that loads code or switches things leaves its traces (torch, quality): the next one gets a new page
+    if (r.after && cur && /import\(|torch|trigger|quality|\.set\w*\(|goto/i.test(r.after)) { cur.spent = true; cur.soiledBy = r.who; }
     if (r.after) ans.after = await within(page.evaluate(async (s) => { const v = await window.__look.run(s); try { return JSON.parse(JSON.stringify(v ?? null)); } catch { return String(v); } }, r.after), (r.afterTimeout ?? 60) * 1000, '--after');
     ans.info = await page.evaluate(() => { try { const i = window.__game?.info?.() ?? window.__info?.(); return i ? JSON.parse(JSON.stringify(i)) : null; } catch (e) { return { error: String(e) }; } });
     const { g, gl } = await page.evaluate(() => ({ g: window.__look.gpu ?? null, gl: window.__look.gl ?? null }));
@@ -209,13 +224,15 @@ async function main() {
     // stay on the open page while requests for it wait, otherwise the oldest first; what no longer fits stays for the next turn
     const fits = w.filter((r) => need(r) < left() || (!n && need(r) < BUDGET + 20000)); if (!fits.length) break;
     // short requests go first. While others wait, one long job (robot, long clip) a turn, at the end of it, once it has waited 5 minutes. GAME's proof counts as short.
-    const long = (r) => need(r) > 24000 && r.who !== 'GAME' && !r.first, quick = fits.filter((r) => !long(r)), old5 = longs < 1 && fits.find((r) => long(r) && Date.now() - r.created > 300000), late = old5 && !quick.some((r) => r.first) && left() - need(old5) < 25000 ? old5 : null; const pool = late ? [late] : quick.length ? quick : fits;
+    const long = (r) => need(r) > 24000 && r.who !== 'GAME' && !r.first, quick = fits.filter((r) => !long(r)), old5 = longs < 1 && fits.find((r) => long(r) && Date.now() - r.created > 300000), late = old5 && !quick.some((r) => r.first && (r.rank ?? 40) < EDGE) && (left() - need(old5) < 25000 || Date.now() - old5.created > 900000) ? old5 : null;   // after 15 minutes as soon as it fits: the 25 s window at the end was jumped over by slow pictures
+    const pool = late ? [late] : quick.length ? quick : fits;
     // everybody gets a turn: each picture somebody already got counts as 5 s of age. Then the whole group for the open page.
     // MANAGER 22:13: first GAME's proof of the real start and story, then the scare clips, then everybody else
-    const boost = (r) => (r.first ? 1e9 : r.who === 'GAME' ? 900000 : r.who === 'SCARES' && r.kind === 'clip' ? 400000 : 0), age = (r) => r.created - boost(r) + 5000 * (served[r.who] ?? 0), old = [...pool].sort((a, b) => age(a) - age(b))[0], can = (r) => (!r.trigger && !cur.spent && stateKey(r) === cur.key) || (!r.trigger && (r.chapter != null && baseKey(r) && baseKey(r) === cur.base && !cur.soiledBy) || canChain(r));
+    // while the finals are baked: LIGHT's looks right after that, a final room waits for them before it goes live
+    const boost = (r) => (r.first ? 1e9 * (50 - (r.rank ?? 40)) : r.who === 'GAME' ? 900000 : r.who === 'LIGHT' ? 800000 : r.who === 'SCARES' && r.kind === 'clip' ? 400000 : 0), age = (r) => r.created - boost(r) + 5000 * (served[r.who] ?? 0), old = [...pool].sort((a, b) => age(a) - age(b))[0], can = (r) => (!r.trigger && !cur.spent && stateKey(r) === cur.key) || (!r.trigger && (r.chapter != null && baseKey(r) && baseKey(r) === cur.base && !cur.soiledBy) || canChain(r));
     // requests marked first break into every chain; a chain of one role ends after 40 s while somebody else waits
     const chainOver = !!cur?.soiledBy && !old.first && Date.now() - (cur.readyAt ?? cur.loadedAt) > 40000 && pool.some((r) => r.who !== cur.soiledBy);
-    const pick = old.first ? pool.filter((r) => r.first) : pool;
+    const pick = old.first ? pool.filter((r) => r.first && (r.rank ?? 40) === (old.rank ?? 40)) : pool;
     const same = cur && !cur.dirty && !chainOver && Date.now() - (cur.readyAt ?? cur.loadedAt) < 70000 ? (cur.spent ? null : pick.find((r) => !r.trigger && stateKey(r) === cur.key)) ?? pick.find(can) : null, r = same ?? old;
     r.tries = (r.tries ?? 0) + 1; if (r.tries > 3) { writeJSON(path.join(DONE, r.id + '.json'), { id: r.id, ok: false, out: r.out, warnings: [], error: 'the browser died three times on this request' }); fs.rmSync(path.join(Q, r.id + '.json'), { force: true }); continue; }
     writeJSON(path.join(Q, r.id + '.json'), r); beat(`${r.who}: ${path.basename(r.out)}`);

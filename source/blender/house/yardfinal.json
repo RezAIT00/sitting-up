@@ -1,0 +1,49 @@
+[
+ {
+  "out": "review/house/yardfinal_door.png",
+  "at": "5.437,.753,1.62",
+  "to": "5.273,-4.379,-.306",
+  "fov": 59.8,
+  "size": "1600x1040",
+  "query": "new=1&engine=next&yard=w8",
+  "wait": 1.35,
+  "js": "__game.ctx.world.doors.set('front',true,{instant:true,force:true,silent:true}); await __game.settle();return 1",
+  "layers": "dawn=1,gold=1,arc=0,candle=0,lamps=0,night=0,tv=0"
+ },
+ {
+  "out": "review/house/yardfinal_up.png",
+  "at": "2.247,.533,4.57",
+  "to": "4.536,-5.69,3.021",
+  "fov": 53.02,
+  "size": "1600x1040",
+  "query": "new=1&engine=next&yard=w8",
+  "wait": 1.35
+ },
+ {
+  "out": "review/house/yardfinal_east.png",
+  "at": "6.618,3.443,4.013",
+  "to": "12.25,2.639,4.433",
+  "fov": 52.19,
+  "size": "1600x1040",
+  "query": "new=1&engine=next&yard=w8",
+  "wait": 1.35
+ },
+ {
+  "out": "review/house/yardfinal_down.png",
+  "at": "2.621,.543,1.62",
+  "to": "2.11,-5.33,1.497",
+  "fov": 49.75,
+  "size": "1600x1040",
+  "query": "new=1&engine=next&yard=w8",
+  "wait": 1.35
+ },
+ {
+  "out": "review/house/yardfinal_trail.png",
+  "at": "1.76,.852,4.57",
+  "to": "7.866,-7.781,-.21",
+  "fov": 25.23,
+  "size": "1600x1040",
+  "query": "new=1&engine=next&yard=w8",
+  "wait": 1.35
+ }
+]

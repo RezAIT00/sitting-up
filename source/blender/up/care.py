@@ -26,7 +26,7 @@ def plate(key,lines,base,ink):
     pen.rectangle((18,18,493,493),outline=ink,width=6)
     pen.rectangle((29,29,482,482),outline=ink,width=2)
     for word,cy,size in lines:
-        pen.text((256,cy),word,fill=ink,font=ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',size),anchor='mm')
+        pen.text((256,cy),word,fill=ink,font=ImageFont.truetype('georgiab.ttf',size),anchor='mm')
     write(key,np.asarray(im,F)+T(grunge(512)*10+N(512,512)*2))
 plate('hymnal',[('HYMNS',152,78),('OF FAITH',219,38),('1907',411,23)],(76,39,36),(184,143,77))
 plate('balm',[('ROSE',178,69),('HAND',288,81),('CREAM',372,62)],(216,204,178),(130,64,61))
@@ -47,23 +47,23 @@ for k,tone in enumerate([(224,220,203),(189,179,151),(204,203,181),(195,201,196)
 norm('fold0',grunge(n)*.054+N(n,n)*.067+N(n,88)*.016,1)
 
 
-# January on a local feed store's bird calendar. No printed year.
+# December on a local feed store's bird calendar. No printed year.
 im=Image.new('RGB',(512,1024),(223,210,181))
 pic=Image.open(OUT/'birds_col.jpg').convert('RGB').resize((490,416),Image.Resampling.LANCZOS)
 im.paste(pic,(11,14));p=ImageDraw.Draw(im)
 coffee=(66,45,32);red=(120,44,35)
 def gtext(pos,txt,size=21,c=coffee):
-    p.text(pos,txt,anchor='mm',font=ImageFont.truetype('C:/Windows/Fonts/georgiab.ttf',size),fill=c)
-gtext((256,465),'JANUARY',49,red)
+    p.text(pos,txt,anchor='mm',font=ImageFont.truetype('georgiab.ttf',size),fill=c)
+gtext((256,465),'DECEMBER',48,red)
 for i,a in enumerate('S M T W T F S'.split()):gtext((48+i*69,522),a,25,red if i==0 else coffee)
 for k in range(8):p.line((14+k*69,542,14+k*69,945),fill=(134,118,95),width=1)
 for k in range(6):p.line((14,542+80*k,497,542+80*k),fill=(134,118,95),width=1)
 for i in range(1,32):
-    row,day=divmod(i+2,7)
+    row,day=divmod(i,7)
     gtext((48+69*day,575+row*80),str(i),31,red if day==0 else coffee)
 for k in range(2):
-    p.ellipse((361+k*3,544+k,424,612),outline=(46,57,82),width=2)
-gtext((256,980),'HILL & SON  •  FEED AND SEED',23,red)
+    p.ellipse((361+k*3,708+k,425,767),outline=(46,57,82),width=2)
+gtext((256,980),'HILL & SON  \u2022  FEED AND SEED',23,red)
 write('jan',np.asarray(im,F)+T(N(512,512,1024)*3))
 # Fine trails of face powder, a crescent left by the container, and old furniture impressions.
 t=np.arange(512,dtype=F)/512-.5

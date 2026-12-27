@@ -40,7 +40,7 @@ def upholstery(couch,w,d,h,k):
         with group('st_cover'):
             # One heat-sealed vinyl pocket per cushion. The seam follows the same
             # perimeter as the underlying chintz, including the elbows and seat dip.
-            box((0,0,.193),(w-.057,d-.013,.235),'plastic',.063,q=5)
+            random.random();random.random()  # keep the print placements
             for i in range(3):
                 x=(i-1)*.549
                 vinyl((x,-.092,.366),(.568,.718,.182),i+2,.009*(i-1),.012+.006*i)
@@ -48,25 +48,7 @@ def upholstery(couch,w,d,h,k):
             for s in [-1,1]:
                 vinyl((s*.918,-.02,.438),(.251,.847,.364),5+s)
                 vinyl((s*.929,-.021,.563),(.259,.83,.179),3+s)
-            def skirt(u,v):
-                x=(u-.5)*(w-.018)
-                t=2*u-1
-                sag=.014*(1-v)**2+.008*sin(u*21+4*v)*cos(6*v)
-                crease=.022*exp(-((abs(t)-.87+.16*v)/.03)**2)
-                return x,-.477-sag-crease-.005*sin(68*u+v*2)-.003*cos(143*u+v*3),.035+v*.261+.006*sin(42*u+v)
-            grid(112,7,skirt,'plastic',uvfn=lambda u,v:(u*4,v*.41))
-            for v in [.04,.96]:tube([skirt(i/115,v) for i in range(116)],.0027,'plastic',5)
-            tube([skirt(i/112,.034) for i in range(113)],.00117,'cream',3)
-            for u in [.004,.116,.38,.62,.884,.996]:
-                tube([skirt(u,j/13) for j in range(14)],.0021,'plastic',4)
-            # Each side panel tucked around the arm rail.
-            for s in [-1,1]:
-                def end_panel(u,v):
-                    r=1.046+.006*sin(35*u+3*v)+(.021+.008*cos(8*u))*(1-v)**2
-                    return s*r,-.489+u*.911+.011*sin(v*4),.036+.401*v+.004*sin(24*u+v)+.007*cos(10*u)
-                grid(31,8,end_panel,'plastic',rev=s<0)
-                tube([end_panel(j/31,.021) for j in range(32)],.00167,'cream',3)
-                tube([end_panel(.005,j/13) for j in range(14)],.00153,'cream',3)
+            tucked_cover()
         scan('throw_pillows_01','throw_pillows_01_pillow02','throw',(.521,-.049,.422),(.95,.12,.18),.73)
     else:
         puff((0,.292,.658),(.769,.27,.688),'leather',3,-.133,0,1.48)
@@ -183,11 +165,7 @@ def mantel_details():
         medallion((.588*s,-.215,1.083),.061,'walnut')
         for z in [.125,.181,.979,1.022,1.18]:box((.59*s,-.178,z),(.214,.113,.039),'walnut',.005)
     for z in [1.168,1.201,1.235]:box((0,-.219,z),(1.491,.044,.026),'walnut',.006)
-    for j in range(7):
-        for i in range(4):
-            box(((i-1.5)*.224,-.177,.133+j*.085),(.22,.047,.08),'iron' if i%2 else 'cast',.005)
-    for i in range(5):
-        rod((-.366,-.214,.114+.021*i),(.334,-.205,.149+.031*i),.048,'ebony',11)
+    firebox()
     scan('ceramic_vase_02','ceramic_vase_02','vase',(.524,-.281,1.25),-.148,.67)
     bouquet()
 def living_detail():

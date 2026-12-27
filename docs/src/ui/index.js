@@ -3,6 +3,8 @@ import { makeMenu, penny } from './menu.js';
 import { drawPhone } from './phone.js';
 
 import { makeClip } from './clip.js';
+import { makeBackdrop } from './backdrop.js';
+import { makeCaptions } from './captions.js';
 
 const KEY = { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', Mouse0: 'left mouse button', Mouse1: 'middle mouse button', Mouse2: 'right mouse button', ShiftLeft: 'Shift', ShiftRight: 'right Shift', ControlLeft: 'Ctrl', ControlRight: 'right Ctrl', AltLeft: 'Alt', AltRight: 'right Alt', Space: 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Backquote: 'the key left of 1', Minus: 'Minus', Equal: 'Equals', Comma: 'Comma', Period: 'Period', Slash: 'Slash', Semicolon: 'Semicolon', Quote: 'Quote', BracketLeft: 'Left bracket', BracketRight: 'Right bracket', Backslash: 'Backslash' };
 export const keyName = (c) => KEY[c] ?? String(c ?? '').replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Numpad ') ?? '';
@@ -53,6 +55,7 @@ export async function init(ctx) {
   const HINT = {
     move: () => pad ? 'Left stick to walk, right stick to look' : `<em>${bind('forward')} ${bind('left')} ${bind('back')} ${bind('right')}</em> to walk, <em>${bind('run')}</em> to hurry`,
     use: () => pad ? 'Hold <em>A</em>' : `Hold <em>${bind('use')}</em> or the left mouse button`,
+    door: () => pad ? '<em>A</em> opens a door. Hold it and pull with the right stick to open it quietly' : `<em>${bind('use')}</em> opens a door. Hold it and pull with the mouse to open it quietly`,
     torch: () => pad ? '<em>X</em> for the flashlight' : `<em>${bind('light')}</em> for the flashlight`,
     card: () => pad ? '<em>Y</em> to read her card' : `<em>${bind('card')}</em> to read her card`,
     phone: () => pad ? '<em>B</em> for your phone' : `<em>${bind('phone')}</em> for your phone`,
@@ -75,7 +78,7 @@ export async function init(ctx) {
     return new Promise((res) => {
       const red = () => !!ctx.settings.get('reducedFlashing');
       const draw = () => { warnEl.querySelectorAll('.opt').forEach((o, i) => o.classList.toggle('is', (i === 1) === red())); };
-      warnEl.innerHTML = `<div class="c"><h2>Put your headphones on.<br>Turn off the light.</h2><p>This game has sudden, loud noises and flashing light. If flashing light can hurt you, take the calm version. It is still frightening.</p><div class="r row" style="display:flex;gap:1.6em;cursor:pointer"><span class="opt">Flashing as it is${pencil(1)}</span><span class="opt">Reduced flashing${pencil(2)}</span></div></div><div class="go"></div>`;
+      warnEl.innerHTML = `<div class="c"><h2>Put your headphones on.<br>Turn off the light.</h2><p>This game has sudden, loud noises and flashing light. If flashing light can hurt you, choose reduced flashing. It is still frightening.</p><div class="r row" style="display:flex;gap:1.6em;cursor:pointer"><span class="opt">Flashing as it is${pencil(1)}</span><span class="opt">Reduced flashing${pencil(2)}</span></div></div><div class="go"></div>`;
       const go = warnEl.querySelector('.go'); go.textContent = pad ? 'Press A' : 'Press Enter, or click here'; go.style.cursor = 'pointer'; draw(); warnEl.classList.add('on'); setTimeout(() => go.classList.add('on'), 1400); const t0 = performance.now(); let over = false;
       const set = (v) => { ctx.settings.set('reducedFlashing', v); draw(); };
       const end = () => { if (over || performance.now() - t0 < 500) return; over = true; removeEventListener('keydown', key, true); warnEl.classList.remove('on'); modal = null; ctx.settings.set('seenWarning', true); res(); };
@@ -83,6 +86,13 @@ export async function init(ctx) {
       warnEl.querySelectorAll('.opt').forEach((o, i) => (o.onclick = () => set(i === 1))); go.onclick = end; addEventListener('keydown', key, true); modal = { pad(p) { if (p.dx) set(!red()); if (p.a || p.start) end(); } };
     });
   }
+
+  // ---- a browser gives the mouse back only after a click, and not within a good second after Esc. Without it the keys are dead, so the night waits.
+  const grabEl = el('page full grab live', '<p>Click to go on</p>'); let grab = false, lost = 0, tries = 0;
+  const wantsMouse = () => !!ctx.canvas && !ctx.flags?.auto && !ctx.flags?.look && !pad && ctx.input && 'locked' in ctx.input;
+  function askClick() { if (grab) return; grab = true; menu.show(null); ctx.game?.pause?.(true); menu.show(null); grabEl.firstChild.textContent = tries > 3 ? 'The browser keeps the mouse. Open the game in its own window' : 'Click to go on'; grabEl.classList.add('on'); }
+  function gotClick() { if (!grab) return; grab = false; tries++; lost = 0; grabEl.classList.remove('on'); ctx.game?.pause?.(false); }
+  grabEl.onclick = gotClick; addEventListener('keydown', (e) => { if (!grab) return; if (/^(Enter|Space|KeyE)$/.test(e.code)) gotClick(); else if (e.code === 'Escape' && !e.repeat) { grab = false; grabEl.classList.remove('on'); menu.show('pause'); } else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
   // ---- title and endings
   const page = (html) => { endEl.innerHTML = html; endEl.classList.add('on'); return [...endEl.children]; };
@@ -98,23 +108,29 @@ export async function init(ctx) {
   const ui = {
     root, dot, subtitle, fade, loading, warning, title, ending, hint, note, keyName: bind,
     phoneScreen(canvas, o = {}) { drawPhone(canvas, o); },
-    get open() { return !!modal || menu.isOpen; },          // true while a menu or note has the keyboard
+    get open() { return !!modal || menu.isOpen || grab; },          // true while a menu or note has the keyboard
     get usesPad() { return pad; },
     menu: (on) => menu.show(on ? 'main' : null), pause: (on) => menu.show(on ? 'pause' : null), settings: () => menu.show('settings'),
     reset() { dot(null); subtitle(null); hintNow && (hintUntil = 0); },
     update(dt) {
-      const now = performance.now(), real = Math.min(.1, (now - last) / 1000); last = now; const still = menu.isOpen; if (!still) clock += real;
+      const now = performance.now(), real = Math.min(.1, (now - last) / 1000); last = now; const still = menu.isOpen || grab; if (!still) clock += real;
       if (F.done && !still) { F.t += real; const u = Math.min(1, F.t / F.len); F.v = F.from + (F.to - F.from) * u; fadeEl.style.opacity = F.v; if (u >= 1) F.done(); }
       if (subUntil && clock > subUntil) { subUntil = 0; subEl.classList.remove('on'); }
       if (hintNow && clock > hintUntil) { hintEl.classList.remove('on'); hintNow = null; if (hintQueue.length) { const n = hintQueue.shift(); setTimeout(() => showHint(n), 1100); } }
       if (L.target != null) { L.shown += (L.target - L.shown) * Math.min(1, real * 5); const a = L.shown * 360; L.m.setAttribute('transform', `rotate(${a})`); L.h.setAttribute('transform', `rotate(${270 + a / 12})`); const s = clock - L.since; if (s > .5) L.lines[0].classList.add('on'); if (s > 3.4) L.lines[1].classList.add('on'); }
-      const p = pollPad(); if (p) { if (modal) modal.pad(p); else if (menu.isOpen) menu.pad(p); }
-      clip.update(real);
+      if (!grab && !menu.isOpen && !modal && ctx.game?.running && !ctx.game.paused && ctx.story?.playing && !ctx.story.ended && wantsMouse()) { if (ctx.input.locked) { lost = 0; tries = 0; } else if ((lost += real) > .7) askClick(); } else lost = 0;
+      const p = pollPad(); if (p && grab && (p.a || p.start)) gotClick(); else if (p) { if (modal) modal.pad(p); else if (menu.isOpen) menu.pad(p); }
+      clip.update(real); if (!still) cap.update(real); back.update(real, menu.isOpen && menu.base === 'main' && !ctx.game?.running);
     },
   };
   let modal = null, clock = 0, last = performance.now();
-  const menu = makeMenu(ctx, root, { bind, keyName, title, get pad() { return pad; } });
-  const clip = makeClip(ctx, note, () => menu.isOpen); ui.clip = clip;
+  const menu = makeMenu(ctx, root, { bind, keyName, title, askClick, wantsMouse, get pad() { return pad; } });
+  const clip = makeClip(ctx, note, () => menu.isOpen || grab); ui.clip = clip;
+  const back = makeBackdrop(ctx), cap = makeCaptions(ctx, root); ui.backdrop = back; ui.captions = cap;
+  // brightness of the player's own screen, in stops, on top of what the camera decides
+  const bright = () => { const x = ctx.engine?.exposure; if (x) try { x.user = +(ctx.settings.get('brightness') ?? 0); } catch { /* older engine */ } }; bright(); ctx.events?.on('settings', ({ key }) => { if (key === 'brightness') bright(); });
+  // the first key or click of the visit wakes the sound, so the clocks tick behind the menu
+  const wake = () => { try { ctx.audio?.unlock?.(); } catch { /* later */ } }; for (const e of ['keydown', 'pointerdown']) addEventListener(e, wake, { once: true, capture: true });
   ctx.events?.on('clip', () => clip.save()); ctx.events?.on('settings', ({ key }) => { if (key === 'subtitles' && !ctx.settings.get('subtitles')) subtitle(null); });
   return ui;
 }

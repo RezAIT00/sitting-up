@@ -16,7 +16,7 @@ import sys, os, re, json, subprocess, time, hashlib, shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; BK=ROOT/'tools/bake'; sys.path.insert(0,str(BK)); import jobs as JB; PY=str(BK/'venv/Scripts/python.exe'); BL=r'D:/Blender/blender-5.2.0-windows-x64/blender.exe'; WORK=ROOT/'blender/light/work'; PUB=ROOT/'blender/publish'; ROOMS=ROOT/'game/assets/rooms'
 if hasattr(sys.stdout,'reconfigure'): sys.stdout.reconfigure(encoding='utf-8',errors='replace')
-PLAN=json.loads((ROOT/'plan.json').read_text(encoding='utf-8-sig')); PLAN['rooms']['outside']={}; BIG=('nana','hall','landing','living')
+PLAN=json.loads((ROOT/'plan.json').read_text(encoding='utf-8-sig')); PLAN['rooms']['outside']={}; BIG=('nana','hall','landing','living','outside')
 def size(room,q): return 4096 if q=='final' and room in BIG else 2048
 def say(*a): print(time.strftime('[%H:%M:%S]'),*a,flush=True)
 def lanes(): return json.loads((ROOT/'tools/lanes.json').read_text(encoding='utf-8-sig'))
@@ -111,6 +111,7 @@ def state(room):             # quality of the bake that fits the prepared room, 
     p=WORK/room/'prep.stamp'
     return next((q for q in('final','good','draft','quick') if p.exists() and (WORK/room/f'done_{q}.stamp').exists() and (WORK/room/f'done_{q}.stamp').read_text()==p.read_text()),None)
 def web(room,q,*a,**k):          # room with its light into the game. Newest publish has the same shape: its fresh materials come along
+    if q!='unbaked' and not k.get('SIT_TRY') and not k.pop('own',0) and state(room)!=q: say(room,'REFUSED: the prepared model is not the one its light was baked for'); return 1          # the hall, 10:58: newest model on older light, everything lit in the wrong place
     n,b=NEW/room/'in.stamp',WORK/room/'prep.stamp'; shape=hashof(NEW/room)==hashof(WORK/room); same=shape or not n.exists() or (b.exists() and b.read_text().split(' ')[0]==n.read_text())
     if shape and (NEW/room/'raw.glb').exists():
         for f in('raw.glb','spec.json'): shutil.copyfile(NEW/room/f,WORK/room/f)
@@ -118,8 +119,8 @@ def web(room,q,*a,**k):          # room with its light into the game. Newest pub
 def left(room,q): return len(JB.open_(json.loads((WORK/room/'tasks.json').read_text()),q,WORK/room/('b_'+q)))
 def turn(room,q):
     if q=='quick': return run(gate('preview',str(WORK/room/'bake.blend'),'--python',str(BK/'cyc.py'),'--',room,q,'200','CPU'),WORK/room/'bake.log')
-    l=lanes(); secs=max(50,min(l['maxTurnMinutes']*60-45, 140 if l['maxTurnMinutes']<=3 else 720)); return run(['node','D:/demos/sitting-up/tools/card.mjs','--name',l['bake'],'--max-minutes',str(l['maxTurnMinutes']),'--',BL,'-b','--factory-startup','--python-exit-code','1',str(WORK/room/'bake.blend'),'--python',str(BK/'cyc.py'),'--',room,q,str(secs),'GPU'],WORK/room/'bake.log')
-def checked(room): c=subprocess.run(['node',str(ROOT/'tools/checkrooms.mjs'),room],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace'); print('  [check]',(c.stdout or c.stderr).strip()[:300],flush=True)
+    l=lanes(); secs=max(50,min(l['maxTurnMinutes']*60-45, 140 if l['maxTurnMinutes']<=3 else 720)); return run(['node',str(ROOT/'tools/card.mjs'),'--name',l['bake'],'--max-minutes',str(l['maxTurnMinutes']),'--',BL,'-b','--factory-startup','--python-exit-code','1',str(WORK/room/'bake.blend'),'--python',str(BK/'cyc.py'),'--',room,q,str(secs),'GPU'],WORK/room/'bake.log')
+def checked(room,*a): c=subprocess.run(['node',str(ROOT/'tools/checkrooms.mjs'),room,*a],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace'); print('  [check]',(c.stdout or c.stderr).strip()[:300],flush=True)
 def finish(room,q):          # queue.json 'look_first': nothing goes live before somebody has seen a picture of it
     r=run(cpu(BK/'post.py',room,q),WORK/room/'post.log')
     if r: return r
@@ -127,7 +128,7 @@ def finish(room,q):          # queue.json 'look_first': nothing goes live before
         r=web(room,q,'fast',SIT_TRY=1)
         if r==0: say(room,'READY TO LOOK: python review/LIGHT/shots.py',room,'--try, then python tools/bake.py live',room)
         return r
-    r=web(room,q,'fast'); checked(room); return r
+    r=web(room,q,'fast',own=1); checked(room); return r
 def live(room):              # the baked room into the game, after a look at it
     q=state(room)
     if q!='final': say(room,'has no final bake'); return 1
@@ -135,6 +136,17 @@ def live(room):              # the baked room into the game, after a look at it
     if r==0:
         say(room,'final IS LIVE')
         for x in ROOMS.glob(f'zt_{room}*'): x.unlink()
+    return r
+def skin(room):              # new pictures, materials and texture coordinates on a baked room, without a bake: only if every point, every triangle and every light coordinate is still the same
+    import numpy as np
+    q=state(room); a,b=NEW/room,WORK/room
+    if not q or busy(room): say(room,'has no finished bake or is being baked now'); return 1
+    for f,ks in(('uv_in.npz','pt'),('uv_out.npz',('uv','cell'))):
+        x,y=np.load(a/f),np.load(b/f); k=sorted(k for k in y.files if k.startswith(tuple(ks)))
+        if k!=sorted(k for k in x.files if k.startswith(tuple(ks))) or any(x[i].shape!=y[i].shape or not np.allclose(x[i],y[i],atol=2e-4) for i in k): say(room,'has another shape now, it needs a bake'); return 1
+    for f in('raw.glb','spec.json'): shutil.copyfile(a/f,b/f)
+    r=locked(lambda x: web(x,q,'fast'))(room); checked(room,'--same',room)          # --same: compared point by point just above, so older light fits
+    if r==0: say(room,'has its new materials, the baked light stays')
     return r
 def go(room):                # its builder is ready: frozen copy of this room (and of everything it needs), then the bakers take it
     for _ in range(40):
@@ -180,7 +192,7 @@ def bake(room,q='draft'):
 def todo(d): f=d/'tex.todo'; return f.exists() and f.read_text()!='0'
 def textures(room):          # good compressed textures instead of the quick ones, for the version the game shows first
     I=json.loads((ROOMS/'index.json').read_text()); r=0
-    if I.get(room,{}).get('state','unbaked')!='unbaked' and todo(WORK/room) and not busy(room) and state(room)==I[room]['state']:      # only while the prepared model is the one that was baked
+    if I.get(room,{}).get('state','unbaked')!='unbaked' and todo(WORK/room) and not busy(room) and state(room)==I[room]['state'] and not list(ROOMS.glob(f'zt_{room}.json')):      # not while a new light waits for a look; only while the prepared model is the one that was baked
         with lock(room): r=web(room,I[room]['state'])
     if not r and todo(NEW/room):
         with lock('new/'+room): r=run(cpu(BK/'web.py',room,'unbaked'),NEW/room/'web.log',env(SIT_WORK=NEW,SIT_NEW=1))
@@ -216,7 +228,7 @@ if __name__=='__main__':
             q=state(r)
             if q: locked(finish)(r,q)
             else: say(r,'has no bake yet')
-    elif c in('go','live','ready'): sys.exit(max({'go':go,'live':live,'ready':makeready}[c](r) for r in a[1:]))
+    elif c in('go','live','ready','skin'): sys.exit(max({'go':go,'live':live,'ready':makeready,'skin':skin}[c](r) for r in a[1:]))
     elif c=='window': take(a[1] if len(a)>1 else 'by hand')
     elif c=='textures': sys.exit(max(textures(r) for r in a[1:]))
     elif c=='auto': subprocess.call([sys.executable,str(BK/'auto.py')])

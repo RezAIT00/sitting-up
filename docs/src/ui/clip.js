@@ -2,8 +2,14 @@
 // in memory; on the key press the last 20 seconds are written into an MP4 and downloaded. Nothing leaves the computer.
 import { writeMp4 } from './mp4.js';
 const KEEP = 20;
+// the file is called after what was in it: the last scare of these 20 seconds, else the chapter. "Sitting Up - she sits up - 23.14.05.mp4"
+const SCENE = { bed_sits_up: 'she sits up', bath_face: 'the face in the bath', stairs_mirror: 'the stairs in the mirror', mirror_finale: 'the last mirror', caught: 'caught', vanity: 'the vanity', feet: 'her feet', sheet_over: 'under the sheet', kitchen_chair: 'the chair in the kitchen', sheet_hand: 'her hand' };
+const HOUR = ['the house', 'the clocks', 'the mirrors', 'the pennies', 'she is up', 'the pictures', 'the message', 'till it is light'];
+let lastScare = null;
+const clipName = (ctx, d) => { const s = lastScare && performance.now() - lastScare.at < KEEP * 1000 ? SCENE[lastScare.id] ?? String(lastScare.id).replace(/_/g, ' ') : ctx.flags?.walk ? 'walking the house' : HOUR[parseInt(ctx.story?.state?.chapter ?? 0)] ?? 'the house', n = (v) => String(v).padStart(2, '0'); return `Sitting Up - ${s} - ${n(d.getHours())}.${n(d.getMinutes())}.${n(d.getSeconds())}.mp4`; };
 
 export function makeClip(ctx, note, blocked) {
+  ctx.events?.on('scare', (e) => { if (e?.id && e.phase !== 'end') lastScare = { id: e.id, at: performance.now() }; });
   const V = [], A = []; let venc = null, aenc = null, vcfg = null, acfg = null, scratch = null, g = null, state = 'off', t0 = 0, lastFrame = -1, lastKey = -1e9, W = 0, H = 0, reader = null, a0 = null, fps = 60, busy = false, audioTries = 0, hold = false;
   const canvas = () => ctx.engine?.renderer?.domElement ?? document.querySelector('canvas');
   const drop = () => { const end = V.length ? V.at(-1).ts : 0; let cut = 0; for (let i = 0; i < V.length; i++) if (V[i].key && end - V[i].ts > (KEEP + .1) * 1e6) cut = i; if (cut) V.splice(0, cut); const s = V[0]?.ts ?? 0; let n = 0; while (n < A.length && A[n].ts < s - 1e5) n++; if (n) A.splice(0, n); };
@@ -52,7 +58,7 @@ export function makeClip(ctx, note, blocked) {
     async blob() { if (state !== 'on') return null; await venc.flush(); if (aenc) await aenc.flush().catch(() => {}); drop(); lastKey = -1e9; if (V.length < 2 || !vcfg) return null; const s = V[0].ts; return new Blob([writeMp4({ width: W, height: H, avcC: vcfg.avcC, video: V.map((v) => ({ ...v, ts: v.ts - s })), audio: acfg && A.length ? { ...acfg, samples: A.filter((a) => a.ts >= s).map((a) => ({ ...a, ts: a.ts - s })) } : null })], { type: 'video/mp4' }); },
     async save() {
       if (busy) return; busy = true;
-      try { const b = await this.blob(); if (!b) { note(state === 'broken' ? 'This browser can’t keep videos' : 'Nothing to keep yet'); return; } const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(b); a.download = `sitting-up-${d.getHours()}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}.mp4`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); note('The last 20 seconds are in your downloads'); return b; }
+      try { const b = await this.blob(); if (!b) { note(state === 'broken' ? 'This browser can’t keep videos' : 'Nothing to keep yet'); return; } const a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(b); a.download = clipName(ctx, d); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); note('The last 20 seconds are in your downloads'); return b; }
       catch (e) { console.warn('clip: ' + e.message); note('That one didn’t work'); } finally { busy = false; }
     },
   };

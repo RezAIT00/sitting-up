@@ -11,11 +11,15 @@
  "basement.lamps": 2.0,
  "living.tv": 2.0,
  "nana.candle": 3.0,
- "basement.furnace": 3.5,
+ "basement.furnace": [
+  3.2,
+  5.6,
+  10.5
+ ],
  "basement:night": [
-  10.0,
-  9.0,
-  7.7
+  8.5,
+  9.8,
+  11.5
  ],
  "mudroom:night": [
   16.0,
@@ -51,7 +55,8 @@
   "_": "Only gold, arc, dawn, night: factor for the light that has been reflected at least once.",
   "hall:dawn": 2.8,
   "landing:dawn": 4.5,
-  "dawn": 2.0
+  "dawn": 2.0,
+  "outside:dawn": 1
  },
  "floor": {
   "_": "This share of the usual light of the room (middle value of everything any light reaches) goes everywhere, so that nothing is pure black.",
@@ -67,17 +72,22 @@
   "sewing:night": 0.08,
   "mudroom:night": 0.2,
   "bath:night": 0.07,
-  "basement:furnace": 0.05,
-  "hall:lamps": 1.2,
+  "basement:furnace": 0.02,
+  "hall:lamps": 1.4,
   "nana:lamps": 0.025,
   "nana:night": 0.05,
-  "nana:candle": 0.04
+  "nana:candle": 0.7,
+  "outside:night": 0,
+  "outside:arc": 0,
+  "outside:dawn": 0,
+  "outside:gold": 0,
+  "hall:night": 0.1
  },
  "lift": {
   "_": "0 = as in Cycles. Raises the dark PARTS of a room, contact shadows stay. room:layer wins.",
   "default": 0.25,
   "via": 0.12,
-  "hall:lamps": 0.16,
+  "hall:lamps": 0.2,
   "candle": 0.2,
   "night": 0.3,
   "arc": 0.2,
@@ -86,13 +96,19 @@
   "sewing:night": 0.5,
   "mudroom:night": 0.68,
   "bath:night": 0.45,
-  "basement:furnace": 0.45,
+  "basement:furnace": 0.22,
   "nana:lamps": 0.38,
   "nana:night": 0.38,
   "nana:candle": 0.36,
   "nana:dawn": 0.62,
   "hall:dawn": 0.8,
-  "landing:dawn": 0.75
+  "landing:dawn": 0.75,
+  "outside:night": 0,
+  "outside:arc": 0,
+  "outside:dawn": 0,
+  "outside:gold": 0,
+  "basement:night": 0.45,
+  "hall:night": 0.5
  },
  "nana:night": [
   3.7,
@@ -103,5 +119,86 @@
   0.13,
   0.12,
   0.11
- ]
+ ],
+ "outside:arc": 2.0,
+ "outside:gold": 1.5,
+ "spot": {
+  "_": "A soft local lift, like a reflector beside the camera. '<room>:<layer>': [[x, y, z, radius m, factor], ...], plan axes; three more numbers = only surfaces facing this way. No card needed.",
+  "kitchen:lamps": [
+   [
+    3.95,
+    9.15,
+    1.35,
+    0.75,
+    2.1
+   ]
+  ],
+  "hall:lamps": [
+   [
+    4.95,
+    5.2,
+    0.5,
+    0.5,
+    6,
+    0,
+    1,
+    0
+   ],
+   [
+    4.95,
+    5.2,
+    1.2,
+    0.5,
+    6,
+    0,
+    1,
+    0
+   ],
+   [
+    4.95,
+    5.2,
+    1.9,
+    0.5,
+    6,
+    0,
+    1,
+    0
+   ]
+  ],
+  "nana:candle": [
+   [
+    3.1,
+    4.8,
+    3.4,
+    0.6,
+    5,
+    1,
+    0,
+    0
+   ],
+   [
+    3.1,
+    4.8,
+    4.3,
+    0.6,
+    5,
+    1,
+    0,
+    0
+   ]
+  ]
+ },
+ "hall:night": [
+  6.0,
+  5.4,
+  4.6
+ ],
+ "hall:via_living": [
+  2.1,
+  3.2,
+  5.2
+ ],
+ "soft": {
+  "_": "Softens the light of one layer by so many texels, inside each piece only: for shadows of a naked bulb that show square steps. '<room>:<layer>': texels. No card needed."
+ }
 }

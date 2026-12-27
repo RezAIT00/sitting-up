@@ -1,0 +1,13 @@
+[
+  {
+    "chapter": 2,
+    "query": "engine=next&nana=2",
+    "size": "1600x1000",
+    "out": "review/nana/bed-sole.png",
+    "at": "3.522,2.50,4.47",
+    "yaw": 180,
+    "pitch": -14,
+    "fov": 43,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});const c=__game.ctx;await c.body.ready;c.nana.setMode('bed');c.nana.show(true);c.body.face(0);c.player.torch(true);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',0);c.lights.snap();void 0"
+  }
+]

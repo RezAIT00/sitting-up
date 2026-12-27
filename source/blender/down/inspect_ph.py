@@ -1,6 +1,7 @@
 from pathlib import Path
 import bpy
-p=Path('D:/Blender Videos/backyard-pov/assets/ph')
+import os
+p=Path(os.environ['SITTING_UP_CC0'])/'ph'
 for name in 'rubber_boots painted_wooden_chair_01 round_spectacles ceramic_vase_02 throw_pillows_01 food_apple_01 standing_picture_frame_01 hanging_picture_frame_01 wooden_spoon brass_candleholders'.split():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     with bpy.data.libraries.load(str(next((p/name).glob('*.blend'))),link=False) as (src,dst):

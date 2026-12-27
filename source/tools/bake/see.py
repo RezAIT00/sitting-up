@@ -1,7 +1,7 @@
 """The finished light maps of baked rooms, drawn by Blender on the processor (no card, no queue). Shows seams, dots, density, brightness. No reflections, no normal maps.
 python tools/gate.py preview -- blender -b --factory-startup --python tools/bake/see.py -- <out prefix> <views.json> room=layer:x,layer:x [room=...]    views: [{name,pos,look,fov_y}]"""
 import bpy,sys,json,math,os; from pathlib import Path; from mathutils import Vector
-R=Path('D:/demos/sitting-up'); a=sys.argv[sys.argv.index('--')+1:]; out,vf,rooms=a[0],a[1],a[2:]; sc=bpy.context.scene
+R=Path(__file__).resolve().parents[2]; a=sys.argv[sys.argv.index('--')+1:]; out,vf,rooms=a[0],a[1],a[2:]; sc=bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for q in rooms:
     r=q.split('=')[0]; tag=q.split('=')[1]; W=Path(os.environ.get('SIT_BASE') or R/'blender/light/work')/r; SP=json.loads((W/'spec.json').read_text())['materials']; old=set(bpy.data.materials); bpy.ops.import_scene.gltf(filepath=str(W/'raw.glb'),import_shading='NORMALS'); lm=bpy.data.images.load(str(R/f'blender/light/work/tmp/see_{r}_{tag}.exr'))

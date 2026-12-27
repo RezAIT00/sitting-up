@@ -35,11 +35,20 @@ def model(points,faces,s):
         thick=1+.07*np.cos(t*9)-.12*np.exp(-((t-.37)/.16)**2)
         dist=(xx/(w*thick))**2+(y0/(h*thick))**2+(np.maximum(z-end+.97*w,0)/w)**2+(np.maximum(121-z,0)/19)**2
         vox[:,:48]+=np.clip(.5+(1-dist)*2,0,1).astype('f')
-    vox=ndimage.gaussian_filter(np.minimum(1,vox),.67)
+    # Stop the toe webs below the distal crease. A long rounded notch
+    # separates adjoining pads without cutting the metatarsal surface.
+    vox=np.minimum(1,vox)
+    for i,(mid,base) in enumerate([(-12.04,148),(4.82,147),(20.35,142),(33.50,135)]):
+        line=mid+.52*np.sin(.107*z+i)-.19*np.sin(.18*y)
+        q=np.clip((z-base)/12,0,1)
+        gap=(1.27-.097*i)*q*q*(3-2*q)
+        notch=np.sqrt(((x-line)/(gap+.55))**2+(np.maximum(base-z,0)/3.3)**2)
+        vox[:,:48]*=np.clip((notch-.63)*1.87,0,1)
+    vox=ndimage.gaussian_filter(vox,.57)
     p,f,_,_=marching_cubes(vox,.45,gradient_direction='ascent',allow_degenerate=False)
     p=p*spacing+origin
     # Cluster more aggressively behind the toes.
-    scale=np.where(p[:,2:3]<109,4.1,2.7)
+    scale=np.where(p[:,2:3]<109,4.1,2.11)
     _,inv=np.unique(np.rint(p/scale).astype(int)+np.where(scale>4,500,0),axis=0,return_inverse=True)
     inv=inv.ravel()
     p=np.stack([np.bincount(inv,weights=a)/np.bincount(inv) for a in p.T],-1)
@@ -57,6 +66,14 @@ def model(points,faces,s):
         k=np.clip((1.36-q)*1.3,0,1)*(y>h+2)
         y+=.85*k
         nail=np.maximum(nail,k)
+    # Relaxed toes converge slightly, particularly on the outer edge.
+    centers=np.array([a[0]+1-.93*j for j,a in enumerate(digits)])
+    ii=np.argmin(np.abs(x[:,None]-centers),axis=1)
+    cx,w,end,ht=np.array(digits)[ii].T
+    q=np.clip((z-end+32)/20,0,1)
+    taper=q*q*(3-2*q)
+    x+=taper*(.139*(x-centers[ii])-.73-.011*x+.48*np.sin(ii*1.64+s))
+    y+=taper*(.31+.29*np.sin(s+ii))
     x*=s
     p0,p1,p2=p[f].transpose(1,0,2)
     if np.sum(np.cross(p1-p0,p2-p0)*p0)<0:f=f[:,::-1].copy()

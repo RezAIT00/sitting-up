@@ -1,0 +1,33 @@
+[
+  {
+    "out": "review/nana/phone-entry.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "fresh": true,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[5.3,1.26,1.58],\"yaw\":90,\"pitch\":-4,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.lights.set('hall','lamps',1);c.lights.snap();c.story.phone.draw();h.hold('phone');h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/hall-player.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.76,1.62],\"yaw\":270,\"pitch\":-11,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/torch-grip.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[2.65,2.9,4.45],\"yaw\":178,\"pitch\":-12,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.player.torch(true);h.torch(true);h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/lift-sheet.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[6.48,1.36,1.64],\"yaw\":270,\"pitch\":-27,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',.34);h.act('cover',.34,{id:'mirror_hall',target:c.objects.pos('mirror_hall')});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  },
+  {
+    "out": "review/nana/rim.png",
+    "size": "1920x1200",
+    "chapter": 2,
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;g.teleport({\"pos\":[0.751,2.344,3.968],\"yaw\":178,\"pitch\":-80,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(0);c.body.penny(1,false);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.19);c.lights.snap();h.act('penny',.917,{id:'penny_1'});h.update(.64);const o=h.root.getObjectByName('cover');return {mount:o.position.toArray(),vis:o.visible,action:h.action}"
+  }
+]

@@ -26,7 +26,7 @@ export function roomColor(ac) {
 
 // First an involuntary slight loss of top end on one side, then slow recovery.
 // Only the house is affected. Leave dialogue and the breath at the listener's ear clear.
-export function shockChain(ac,effects,destination,curve) {
+export function shockChain(ac,effects,destination,curve,close) {
   const split=ac.createChannelSplitter(2),join=ac.createChannelMerger(2);
   const field=ac.createGain();
   field.channelCount=2; field.channelCountMode='explicit';
@@ -42,19 +42,38 @@ export function shockChain(ac,effects,destination,curve) {
   // relative impact of the first 10 ms at either setting, even for the double bell.
   const impact=ac.createGain(), limiter=ac.createWaveShaper(), trim=ac.createGain(), send=ac.createGain();
   limiter.curve=curve;limiter.oversample='2x';
-  impact.connect(limiter).connect(trim).connect(effects);
+  // Give the contact a little headroom over the broad, sustained pressure.
+  // The master stays last, including for the first 9 ms.
+  const pressure=ac.createGain();
+  impact.connect(limiter).connect(pressure).connect(trim).connect(effects);
+  function contact(when,rate){
+    const g=pressure.gain;
+    g.cancelScheduledValues(when);
+    g.setValueAtTime(1.36,when);
+    g.setValueAtTime(1.36,when+.009/rate);
+    g.linearRampToValueAtTime(.875,when+.013/rate);
+    g.setValueAtTime(.875,when+.39/rate);
+    g.linearRampToValueAtTime(1,when+.45/rate);
+  }
+  // A hand hitting the cloth over the player's face is on the listener side
+  // of the sheet. Its room return still travels through the muffled air.
+  const palm=ac.createWaveShaper(),inside=ac.createGain();
+  palm.curve=curve;palm.oversample='2x';
+  palm.connect(inside).connect(close);
   let soft=false;
   function clear(){
+    pressure.gain.cancelScheduledValues(ac.currentTime);
+    pressure.gain.setValueAtTime(1,ac.currentTime);
     for(const ear of ears){
       ear.cancelScheduledValues(ac.currentTime);
       ear.setTargetAtTime(0,ac.currentTime,.04);
     }
   }
-  return {impact,send,clear,reduce(value) {
+  return {impact,palm,send,clear,contact,reduce(value) {
     if (soft===!!value) return;
     soft=!!value;
     if (soft) clear();
-    for (const node of [trim,send]) {
+    for (const node of [trim,send,inside]) {
       const gain=soft?amp(-10):1;
       // Finish the fade even if the impact bus goes idle between setting and playback.
       const t=ac.currentTime;

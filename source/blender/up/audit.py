@@ -45,6 +45,9 @@ for room,itemlist in required.items():
             b=m.node_tree.nodes.get('Principled BSDF')
             assert b.inputs['Base Color'].links[0].from_node.image.name==id+'.jpg'
     if room=='nana':
+        for name in ('st_nana_water','dy_penny_1','dy_penny_2','dy_candle_nana','st_nana_candlestick'):
+            assert objs[name]['lm_density']==4,name
+        assert abs(bpy.data.materials['up_wheat'].metallic-.36)<1.e-5
         seat=objs['ac_vigil_chair'];chair=objs['dy_vigil_chair']
         assert seat.parent==chair and (chair.location-V((1.65,3.45,U))).length<.0001
         chair.rotation_euler.z=math.radians(110)

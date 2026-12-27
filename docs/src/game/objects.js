@@ -1,6 +1,7 @@
 // Everything with a name: finding it in the room files, moving it on its hinge, and using it with the hand.
 import * as THREE from 'three';
 import { P, clamp, smooth, lerp } from './core.js';
+import { makeGrip } from './grip.js';
 
 const v = new THREE.Vector3(), q = new THREE.Vector3(), AX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) }; // Blender's own axes in three.js
 
@@ -10,7 +11,7 @@ export function makeObjects(ctx) {
 
   // ---- where a thing is, even if no model exists yet (plan space) and how big it is for the eye ----
   const T = (id, pos, half, o = {}) => things.set(id, { id, pos: P(...pos), half: new THREE.Vector3(half[0], half[2], half[1]), word: 'Use', hold: 0, reach: 1.15, enabled: false, handlers: new Set(), ...o });
-  T('card', [4.12, 9.18, 1.32], [0.08, 0.02, 0.06], { word: 'Take', node: 'dy_card', reach: 1.25 });
+  T('card', [4.12, 9.18, 1.32], [0.08, 0.02, 0.06], { word: 'Take', node: 'dy_card', reach: 1.7 });
   T('clock_kitchen', [2.4, 5.33, 1.95], [0.16, 0.04, 0.16], { word: 'Stop', hold: 1.8, reach: 1.45 });
   T('clock_mantel', [0.6, 3.2, 1.41], [0.08, 0.17, 0.14], { word: 'Stop', hold: 1.8, reach: 1.35 });
   T('clock_grandfather', [4.95, 4.76, 1.45], [0.2, 0.06, 0.45], { word: 'Stop', hold: 2.2, reach: 1.35 });
@@ -29,6 +30,7 @@ export function makeObjects(ctx) {
   const PHN = { p1: [1, 0], p2: [0, -1], p3: [0, -1], p4: [-1, 0], p5: [-1, 0], p6: [1, 0], p7: [1, 0] };
   for (const [id, pos] of Object.entries(PH)) T('photo_' + id, pos, [0.09, 0.09, 0.09], { word: 'Turn down', hold: 0.9, reach: 1.45, node: 'dy_photo_' + id, wall: ['p4', 'p5', 'p6'].includes(id), normal: PHN[id] });
   T('vigil_chair', [1.65, 3.45, U + 0.5], [0.28, 0.28, 0.35], { word: 'Sit down', hold: 0.6, reach: 1.6 });
+  T('sofa', [2.3, 1.42, 0.48], [0.75, 0.3, 0.12], { word: 'Sit down', reach: 1.5, low: true, enabled: true });
   T('window_nana', [2.1, 0.28, U + 1.2], [0.5, 0.05, 0.5], { word: 'Open', hold: 1, reach: 1.4 });
   for (const d of w.doors.all()) things.set('door_' + d.id, { id: 'door_' + d.id, door: d, pos: new THREE.Vector3(), half: new THREE.Vector3(0.1, 0.42, 0.1), word: 'Open', hold: 0, reach: 1.35, enabled: true, handlers: new Set(), low: true });
 
@@ -72,21 +74,22 @@ export function makeObjects(ctx) {
     pos(id) { const t = things.get(id) ?? things.get(id.replace(/^(ac|dy|mi)_/, '')); if (t?.door) return knob(t.door, new THREE.Vector3()); const n = best(id) ?? best(t?.node ?? 'ac_' + id); if (n && !n.grey) { const b = new THREE.Box3().setFromObject(n.node); if (!b.isEmpty()) return b.getCenter(new THREE.Vector3()); return n.node.getWorldPosition(new THREE.Vector3()); } return t ? t.pos.clone() : (best('mi_' + id)?.node.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3()); },
     on(id, fn) { const t = things.get(id); if (!t) { ctx.report('objects.on', new Error('unknown thing ' + id)); return () => {}; } t.handlers.add(fn); return () => t.handlers.delete(fn); },
     enable(id, on, o = {}) { const t = things.get(id); if (!t) return; t.enabled = !!on; Object.assign(t, o); },
-    disableAll() { for (const t of things.values()) if (!t.low) t.enabled = false; near = holding = null; hold = 0; },
-    get near() { return near?.id ?? null; }, get holding() { return holding?.id ?? null; }, get holdValue() { return hold; },
+    disableAll() { for (const t of things.values()) if (!t.low) t.enabled = false; near = holding = null; hold = 0; grip?.drop(); },
+    get near() { return near?.id ?? null; }, get holding() { return holding?.id ?? (grip?.active ? 'door_' + grip.door.id : null); }, get holdValue() { return hold; },
     pose(id, k, seconds = 0) { const n = nodes.has(id) || /^dy_/.test(id) ? id : 'dy_' + id; if (seconds <= 0) { moving.delete(n); poses.set(n, k); applyPose(n); return Promise.resolve(); } moving.set(n, { a: poses.get(n) ?? 0, b: k, t: 0, d: seconds }); return ctx.wait(seconds); },
     poseOf: (n) => poses.get(n) ?? 0,
     reapply() { for (const n of poses.keys()) applyPose(n); },
     show(id, on) { for (const r of nodes.get(id) ?? []) r.node.visible = on && !(r.grey && has(id)); hidden.set(id, !on); }, isHidden: (id) => !!hidden.get(id),
     resetPoses() { moving.clear(); for (const n of [...poses.keys()]) { poses.set(n, 0); applyPose(n); } for (const n of [...hidden.keys()]) O.show(n, true); hidden.clear(); },
-    useDoor, use(id) { const t = things.get(id); if (!t) return false; fire(t); return true; },
-    clocks: { time: 23 * 3600 + 8 * 60 + 40, running: { kitchen: true, mantel: true, grandfather: true }, stoppedAt: {} },
+    useDoor, knob: (d) => knob(d, new THREE.Vector3()), get grip() { return grip; }, use(id) { const t = things.get(id); if (!t) return false; fire(t); return true; },
+    // now = the true time, goes with the times of Ruth's messages (ui/messages.js); time = the same on the scale audio/house.js was built for (evening = 23:08)
+    clocks: { now: 78060, get time() { return this.now + 5260; }, running: { kitchen: true, mantel: true, grandfather: true }, stoppedAt: {} },
     approach(id) { const t = things.get(id); return t; },
     update,
   };
-  const hidden = new Map();
+  const hidden = new Map(); let grip = null;
   function fire(t) { if (t.hold) ctx.events.emit('use', { id: t.id, phase: 'done', value: 1 }); else ctx.events.emit('use', { id: t.id, phase: 'done', value: 1 }); if (t.door) useDoor(t.door); for (const h of [...t.handlers]) try { h(t); } catch (e) { ctx.report('use ' + t.id, e); } }
-  function useDoor(d) { if (d.locked) { ctx.events.emit('door', { id: d.id, open: d.open, by: 'player', kind: 'locked' }); ctx.player.kick({ pitch: 0.5, ms: 260 }); return; } const opening = d.goal < 0.3; w.doors.toggle(d.id, { by: 'player' }); ctx.hands?.act?.('door', 1, { target: d.pos }); if (opening) stepBack(d); }
+  function useDoor(d) { if (d.locked) { ctx.events.emit('door', { id: d.id, open: d.open, by: 'player', kind: 'locked' }); ctx.player.kick({ pitch: 0.5, ms: 260 }); return; } const opening = d.goal < 0.3; w.doors.toggle(d.id, { by: 'player' }); ctx.hands?.act?.('door', 1, { target: knob(d, new THREE.Vector3()), id: d.id, tap: true }); if (opening) stepBack(d); }
   // you pull a door towards you and take a step back, out of its way
   function stepBack(d) { const p = ctx.toPlan(ctx.player.pos), rx = p[0] - d.hx, ry = p[1] - d.hy, front = (p[0] - d.cx) * d.into[0] + (p[1] - d.cy) * d.into[1]; if (front <= 0 || Math.hypot(rx, ry) > d.len + 0.3 || ctx.player.sitting) return; const tx = -d.into[1], ty = d.into[0]; let best = null;
     for (let f = d.len + 0.34; f > front + 0.05 && !best; f -= 0.06) for (const s of [0, 0.12, -0.12, 0.24, -0.24]) { const q = P(d.cx + d.into[0] * f + tx * s, d.cy + d.into[1] * f + ty * s, p[2]); if (!w.blockedAt(q, 0.23) && w.lineClear(q.clone().setY(q.y + 1.2), ctx.player.pos.clone().setY(q.y + 1.2))) { best = q; break; } }
@@ -97,7 +100,7 @@ export function makeObjects(ctx) {
   // What the story asks for comes first: a little easier to catch, and drawers and fridge doors around it keep quiet.
   function look() { const p = ctx.player; let bestT = null, bestA = 1e9, quiet = false; const wanted = ctx.story?.objective.targets ?? [], isWanted = (t) => wanted.some((o) => o.id === t.id);
     for (const o of wanted) { const t = things.get(o.id); if (!t?.enabled || t.door) continue; q.copy(t.pos).sub(p.eye); const l = q.length(); if (l < t.reach + 0.25 && q.dot(p.forward) / l > 0.72) quiet = true; }
-    for (const t of things.values()) { if (!t.enabled || (quiet && t.low && !isWanted(t))) continue; if (t.door) { knob(t.door, t.pos); if (t.door.moving) continue; t.word = t.door.locked ? 'Locked' : t.door.open > 0.12 ? 'Close' : 'Open'; }
+    for (const t of things.values()) { if (!t.enabled || (quiet && t.low && !isWanted(t))) continue; if (t.door) { knob(t.door, t.pos); if (t.door.moving) continue; t.word = t.door.bolt && t.door.id !== 'basement' ? 'Locked' : t.door.open > 0.12 ? 'Close' : 'Open'; }
       const c = t.pos; if (Math.abs(c.x - p.eye.x) > 3 || Math.abs(c.z - p.eye.z) > 3 || Math.abs(c.y - p.eye.y) > 2.4) continue;
       let d = Math.max(0.05, q.copy(c).sub(p.eye).dot(p.forward)); for (let i = 0; i < 3; i++) { v.copy(p.eye).addScaledVector(p.forward, d); v.x = clamp(v.x, c.x - t.half.x, c.x + t.half.x); v.y = clamp(v.y, c.y - t.half.y, c.y + t.half.y); v.z = clamp(v.z, c.z - t.half.z, c.z + t.half.z); d = Math.max(0.05, q.copy(v).sub(p.eye).dot(p.forward)); }
       const dist = q.copy(v).sub(p.eye).length(); if (dist > t.reach + (holding === t ? 0.25 : 0)) continue; const cos = q.dot(p.forward) / Math.max(dist, 1e-3), ang = Math.acos(clamp(cos, -1, 1)), want = isWanted(t), tol = holding === t ? 0.5 : (t.door ? 0.2 : 0.14) + (want ? 0.08 : 0) + 0.05 / Math.max(dist, 0.25);
@@ -108,14 +111,16 @@ export function makeObjects(ctx) {
   function update(dt) {
     for (const [n, m] of moving) { m.t += dt; poses.set(n, lerp(m.a, m.b, smooth(m.t / m.d))); applyPose(n); if (m.t >= m.d) moving.delete(n); }
     for (const d of w.doors.all()) for (const r of nodes.get('dy_' + d.id) ?? []) if (r.angle !== d.angle) { r.angle = d.angle; r.node.quaternion.setFromAxisAngle(AX.z, d.angle).multiply(r.rest.q); }
-    const C = O.clocks; C.time += dt; for (const id of ['kitchen', 'mantel', 'grandfather']) { const t = C.running[id] ? C.time : C.stoppedAt[id] ?? C.time, s = Math.floor(t); for (const [part, turn] of [['hour', t / 43200], ['minute', t / 3600], ['second', s / 60], ['pendulum', 0]]) for (const r of nodes.get(`dy_clock_${id}_${part}`) ?? []) { const a = part === 'pendulum' ? (C.running[id] ? Math.sin((Math.PI * 2 * t) / (id === 'grandfather' ? 2 : 1)) * 0.075 : 0) : -(turn % 1) * Math.PI * 2; const ax = r.node.userData.axis ? AX[String(r.node.userData.axis).replace('-', '')] : clockAxis(id); const sg = String(r.node.userData.axis ?? '').startsWith('-') ? -1 : 1; r.node.quaternion.setFromAxisAngle(ax, a * sg); if (r.node.userData.axis) r.node.quaternion.premultiply(r.rest.q); else r.node.quaternion.multiply(r.rest.q); } }
+    const C = O.clocks; C.now += dt; for (const id of ['kitchen', 'mantel', 'grandfather']) { const t = C.running[id] ? C.now : C.stoppedAt[id] ?? C.now, s = Math.floor(t); for (const [part, turn] of [['hour', t / 43200], ['minute', t / 3600], ['second', s / 60], ['pendulum', 0]]) for (const r of nodes.get(`dy_clock_${id}_${part}`) ?? []) { const a = part === 'pendulum' ? (C.running[id] ? Math.sin((Math.PI * 2 * t) / (id === 'grandfather' ? 2 : 1)) * 0.075 : 0) : -(turn % 1) * Math.PI * 2; const ax = r.node.userData.axis ? AX[String(r.node.userData.axis).replace('-', '')] : clockAxis(id); const sg = String(r.node.userData.axis ?? '').startsWith('-') ? -1 : 1; r.node.quaternion.setFromAxisAngle(ax, a * sg); if (r.node.userData.axis) r.node.quaternion.premultiply(r.rest.q); else r.node.quaternion.multiply(r.rest.q); } }
     const inp = ctx.input.state, busy = !ctx.player.controlled || !ctx.story?.playing; cool = Math.max(0, cool - dt);
+    grip ??= makeGrip(ctx); grip.update(dt); // a door in the hand goes on moving whatever else happens
     if (busy && !holding) { near = null; ctx.ui.dot(null); return; }
+    if (grip.active) { near = things.get('door_' + grip.door.id); ctx.ui.dot({ word: '', hold: 0, hot: true, id: near.id }); return; }
     const t = busy ? null : look(); if (t !== near) near = t;
     if (holding && (holding !== t || !inp.use)) { ctx.events.emit('use', { id: holding.id, phase: 'cancel', value: hold }); holding.progress?.(0, 'cancel'); ctx.hands.done?.(); ctx.player.lean(null); holding = null; hold = 0; }
     // a press that comes a moment too early is remembered, not swallowed
     const press = ctx.input.pressed('use'); early = Math.max(0, early - dt); if (press && cool > 0) early = 0.6;
-    if (t && !holding && cool <= 0) { const now = press || (early > 0 && (t.hold > 0 || t.id !== lastFired)); if (t.hold > 0 ? inp.use && (now || O.sticky) : now) { early = 0; lastFired = t.id; if (t.hold > 0) { holding = t; hold = 0; ctx.events.emit('use', { id: t.id, phase: 'start', value: 0 }); t.progress?.(0, 'start'); if (!t.noLean) ctx.player.lean(t.pos, t.leanK ?? 0.7); } else { fire(t); cool = 0.35; } } }
+    if (t && !holding && cool <= 0) { const now = press || (early > 0 && (t.hold > 0 || t.id !== lastFired)); if (t.hold > 0 ? inp.use && (now || O.sticky) : now) { early = 0; lastFired = t.id; if (t.hold > 0) { holding = t; hold = 0; ctx.events.emit('use', { id: t.id, phase: 'start', value: 0 }); t.progress?.(0, 'start'); if (!t.noLean) ctx.player.lean(t.pos, t.leanK ?? 0.7); } else if (t.door && !t.door.locked && !t.handlers.size && inp.use) grip.start(t.door); else { fire(t); cool = 0.35; } } }
     if (holding) { hold = Math.min(1, hold + dt / holding.hold); ctx.events.emit('use', { id: holding.id, phase: 'hold', value: hold }); holding.progress?.(hold, 'hold'); const h = HANDS.find(([a]) => holding.id.startsWith(a)); ctx.hands.act?.(h?.[1] ?? 'push', hold, { target: holding.pos, id: holding.id }); if (hold >= 1) { const d = holding; holding = null; hold = 0; cool = 0.25; ctx.player.lean(null); ctx.hands.done?.(); fire(d); near = null; } }
     ctx.ui.dot(near ? { word: near.word, hold, hot: !!holding, id: near.id } : null);
   }

@@ -7,10 +7,13 @@ import {clearPillow} from '../../game/src/nana/body-contact.js';
 const file=readFileSync(process.argv[2]??'game/assets/rooms/nana.glb');
 const end=20+file.readUInt32LE(12),doc=JSON.parse(file.toString('utf8',20,end));
 await decoder.ready;
-const linen=doc.nodes.filter(n=>n.name==='st_nana'||n.name==='dy_bed_hollow').flatMap(n=>
-  doc.meshes[n.mesh].primitives.filter(p=>doc.materials[p.material].name==='up_washed_thin'||
-    n.name==='dy_bed_hollow'&&doc.materials[p.material].name==='up_lace_cut').map(p=>({n,p})));
-assert.equal(linen.length,3,'Find the mattress sheet and both pillow surfaces in the current bedroom');
+// The pillow trim can be folded into the same draw as the pillowcase.
+const surfaces=(name,filter)=>doc.nodes.filter(n=>n.name===name).flatMap(n=>
+  doc.meshes[n.mesh].primitives.filter(filter).map(p=>({n,p})));
+const mattress=surfaces('st_nana',p=>doc.materials[p.material].name==='up_washed_thin');
+const pillowcase=surfaces('dy_bed_hollow',()=>true);
+assert(mattress.length&&pillowcase.length,'Find both the sheet and the hollow in this bedroom');
+const linen=[...mattress,...pillowcase];
 function unpack(id,Type,channels){
   const a=doc.accessors[id],view=doc.bufferViews[a.bufferView],c=view.extensions.EXT_meshopt_compression;
   const out=new Uint8Array(view.byteLength),start=end+8+(c.byteOffset??0);

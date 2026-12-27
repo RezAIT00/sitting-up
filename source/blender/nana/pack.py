@@ -114,7 +114,17 @@ def clothset(bed=False):
           +.00027*cos(213*t+41*u+4*sin(54*u+13*t))+.00063*sin(84*t+56*u+14*sin(22*u+7*t)))
         if not bed:
             wrinkle+=.00083*sin(222*t+55*u+sin(32*u+31*t)+2*sin(57*t-27*u)) + .00035*cos(493*t+81*u+sin(51*u))
-            wrinkle*=smooth(t/.24)
+            # Short folded ridges run into the longer drape. Use the
+            # original grid coordinates to keep each crease on the same
+            # thread across the sequence, including the breath and turn.
+            upper=smooth(t/.098)*smooth((.69-t)/.33)
+            path=2*pi*19*u+3.38*sin(2*pi*5*u+4*t)+2.17*sin(17*t+4*pi*u)
+            gather=exp(-((cos(path)-.52)/.42)**2)
+            pinch=exp(-((cos(path+.45)-.52)/.51)**2)
+            wrinkle+=upper*(.00118*gather-.00091*pinch)*(.66+.34*sin(47*t+21*u))
+            wrinkle*=smooth(t/.19)
+            ao*=1-upper*(.16*pinch+.034*gather)
+            ao*=np.clip(1.-19*cavity-13*fine,.73,1.04)
         v+=normals*wrinkle[:,:,None]
         if bed:
             # Keep a soft landing on the bed, easing the hem down onto the low
@@ -128,11 +138,44 @@ def clothset(bed=False):
         values[:,:,:3]=np.rint(np.clip(v,-1.63,1.63)*20000)
         values[:,:,3]=np.round(ao*255)
         out.append(values)
-    a=np.array(out);a[1:]=a[1:]-a[:-1]
-    raw=struct.pack('<4H',w,h,len(a),1)+a.transpose(0,3,1,2).astype('<i2').tobytes()
+    a=np.array(out)
+    if bed:
+        # UP's simulation is at full bed width and includes the folded hands.
+        # Carry the difference field through the first part of the movement,
+        # keeping the draped excess until the waist starts pulling on it.
+        linen=root/'blender/up/bed_rest.npy'
+        if linen.exists():
+            p=np.load(linen).astype(float)
+            assert p.shape==(h,w,3) and np.isfinite(p).all()
+            delta=p-a[0,:,:,:3]/20000
+            secs=smooth((abs(p[:,:,0])-.14)/.39)
+            for i,sample in enumerate(a):
+                u=i/16
+                # The head clears the cushion before the drape leaves the rail.
+                wt=1-smooth(u/(.406+.589*secs))
+                cloth=sample[:,:,:3]/20000+wt[:,:,None]*delta
+                X,Y,Z=cloth.transpose(2,0,1)
+                if i:
+                    # A corner must clear the wooden rail before it can slide inwards.
+                    over=smooth((abs(X)-.567)/.061)
+                    Y[:]+=np.maximum(0,.002-Y)*(1-over)
+                d=norm(np.cross(np.gradient(cloth,axis=0),np.gradient(cloth,axis=1)))
+                fold=((blur(cloth,(2.3,2.3,0),mode='nearest')-cloth)*d).sum(2)
+                c=np.clip(1-34*fold,.51,1)*(.916+.084*smooth(Y/.086))
+                sample[:,:,3]=np.rint(sample[:,:,3]*(1-wt)+255*wt*c)
+                sample[:,:,:3]=np.rint(cloth*20000).clip(-32767,32767)
+    version=1
+    if not bed:
+        from standing_transfer import transfer
+        version=transfer(a,'draft' in sys.argv)
+    a[1:]=a[1:]-a[:-1]
+    raw=struct.pack('<4H',w,h,len(a),version)+a.transpose(0,3,1,2).astype('<i2').tobytes()
     name='bed' if bed else 'upright'
     packed=gzip.compress(raw,compresslevel=5,mtime=0)
-    (dest/(name+'.bin')).write_bytes(packed)
+    path=(tmp if 'draft' in sys.argv else dest)/(name+'.bin')
+    part=path.with_suffix('.bin.part')
+    part.write_bytes(packed)
+    part.replace(path)
     print(name,a.shape,len(packed),flush=True)
 def feet():
     sys.path.insert(0,str(Path(__file__).parent))
@@ -140,7 +183,8 @@ def feet():
     # Select the feet and lower shins from the posed rig, retaining skin scale and toe detail.
     rig=np.load(tmp/'walk_collision.npz')
     v=rig['v'][0];tri=rig['f']
-    with open(dest/'feet.bin','wb') as stream:
+    work=dest/'feet.bin.part'
+    with open(work,'wb') as stream:
         for s in [-1,1]:
             sub=tri[((v[:,0]*s>0)&(v[:,1]<.271))[tri].all(1)]
             old,flat=np.unique(sub.ravel(),return_inverse=True)
@@ -149,6 +193,7 @@ def feet():
             p[:,2]-=np.maximum(0,p[:,2]-.089)*.607
             pts,faces,parts=model(p,flat.reshape(-1,3),s)
             stream.write(struct.pack('<II',len(pts),len(faces)*3)+np.array(pts,'<f4').tobytes()+np.array(faces,'<u2').tobytes()+np.uint8(np.array(parts)*255).tobytes())
+    work.replace(dest/'feet.bin')
 def cotton():
     rng=np.random.default_rng(83);n=1024
     def noise(r):
@@ -168,6 +213,7 @@ def cotton():
     Image.fromarray(np.uint8(col.clip(0,255))).convert('RGB').save(dest/'cotton.webp',quality=84,method=5)
 if __name__=='__main__':
     for task in sys.argv[1:] or ['feet','weave','bed','up']:
+        if task=='draft':continue
         if task=='feet':feet()
         elif task=='weave':cotton()
         else:clothset(task=='bed')

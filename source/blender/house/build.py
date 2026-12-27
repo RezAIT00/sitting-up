@@ -1,4 +1,4 @@
-﻿"""Build from project root via tools/gate.py. Metric coordinates in all routines.
+"""Build from project root via tools/gate.py. Metric coordinates in all routines.
 Local X runs across an opening, local Y through it. All mesh batches have real
 world UVs and explicit pivots. Building does not need a display or the GPU.
 """
@@ -343,6 +343,10 @@ def doors():
         obj=leaf.finish()
         if not draft:
             join_hardware(leaf,obj)
+            if ident in ("front","bath"):
+                sys.path.insert(0,str(HERE))
+                import panefit
+                panefit.fit(obj)
             for child_id in ['dy_'+ident+'_knob']+(['dy_bolt_basement'] if ident=='basement' else []):
                 child=bpy.data.objects[child_id]
                 child.parent=obj
@@ -422,7 +426,7 @@ def shell():
     save('shell')
 
 if __name__=='__main__':
-    for lib in ('finish','hardware','rooms','second','cellar','porchroom'):
+    for lib in ('finish','hardware','rooms','second','cellar','porchroom','winter'):
         path=HERE/(lib+'.py')
         if path.exists():exec(compile(path.read_text(encoding='utf-8-sig'),str(path),'exec'))
     for target in [k for k in argv if k in ('shell','basement','mudroom','outside')] or ['shell']:

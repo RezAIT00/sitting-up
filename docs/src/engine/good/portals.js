@@ -19,9 +19,9 @@ export class Portals {
     const out = new Set(), rect = out.rect = new Map(), go = (id, x0, y0, x1, y1, depth, path) => {
       out.add(id); const k = rect.get(id); if (!k) rect.set(id, [x0, y0, x1, y1]); else { k[0] = Math.min(k[0], x0); k[1] = Math.min(k[1], y0); k[2] = Math.max(k[2], x1); k[3] = Math.max(k[3], y1); } if (depth > 6 || (id === 'outside' && depth)) return;
       for (const l of this.links.get(id) ?? []) {
-        if (path.includes(l.to) || (l.id && isShut(l.id))) continue; const b = l.box; let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9, near = false, any = false; const lo = mirrorY === null ? b.y0 : Math.min(b.y0, 2 * mirrorY - b.y1);
-        for (let i = 0; i < 8; i++) { q.set(i & 1 ? b.x1 : b.x0, i & 2 ? b.y1 : lo, i & 4 ? b.z1 : b.z0, 1).applyMatrix4(pv); if (q.w < 0.02) { near = true; continue; } any = true; const x = q.x / q.w, y = q.y / q.w; a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
-        if (!any) continue; if (near) { a0 = x0; a1 = x1; b0 = y0; b1 = y1; } a0 = Math.max(a0, x0); b0 = Math.max(b0, y0); a1 = Math.min(a1, x1); b1 = Math.min(b1, y1); if (a1 <= a0 || b1 <= b0) continue; go(l.to, a0, b0, a1, b1, depth + 1, [...path, id]);
+        if (path.includes(l.to) || (l.id && isShut(l.id))) continue; const b = l.box; let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9, near = false, any = false, L = 0, Rr = 0, Bo = 0, To = 0; const lo = mirrorY === null ? b.y0 : Math.min(b.y0, 2 * mirrorY - b.y1);
+        for (let i = 0; i < 8; i++) { q.set(i & 1 ? b.x1 : b.x0, i & 2 ? b.y1 : lo, i & 4 ? b.z1 : b.z0, 1).applyMatrix4(pv); if (q.x < x0 * q.w) L++; if (q.x > x1 * q.w) Rr++; if (q.y < y0 * q.w) Bo++; if (q.y > y1 * q.w) To++; if (q.w < 0.02) { near = true; continue; } any = true; const x = q.x / q.w, y = q.y / q.w; a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
+        if (!any || L === 8 || Rr === 8 || Bo === 8 || To === 8) continue; if (near) { a0 = x0; a1 = x1; b0 = y0; b1 = y1; } a0 = Math.max(a0, x0); b0 = Math.max(b0, y0); a1 = Math.min(a1, x1); b1 = Math.min(b1, y1); if (a1 <= a0 || b1 <= b0) continue; go(l.to, a0, b0, a1, b1, depth + 1, [...path, id]);
       } };
     for (const id of from) go(id, -1, -1, 1, 1, 0, []); return out;
   }

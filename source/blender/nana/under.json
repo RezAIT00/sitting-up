@@ -1,0 +1,13 @@
+[
+  {
+    "out": "review/nana/wake-25cm.png",
+    "chapter": 2,
+    "size": "1600x1000",
+    "at": ".824,2.35,4.058",
+    "yaw": 180,
+    "pitch": -73,
+    "fov": 54,
+    "js": "document.querySelectorAll('canvas').forEach(o=>{if(o.style.zIndex==='999999')o.remove()});__game.ctx.body.caught(null);__game.ctx.player.torch(false);const c=__game.ctx;await c.body.ready;c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(.24);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.17);c.lights.snap();void 0",
+    "query": "engine=next&nana=3"
+  }
+]

@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from surfaces import *
 a=Image.new('RGB',(1024,1024),'#d9c698');d=ImageDraw.Draw(a)
 def text(x,y,t,h,col='#3a3d45',f='georgia'):
-    d.text((x,y),t,font=ImageFont.truetype('C:/Windows/Fonts/'+f+'.ttf',h),anchor='mm',fill=col)
+    d.text((x,y),t,font=ImageFont.truetype(f+'.ttf',h),anchor='mm',fill=col)
 def crayon(points,col):
     for _ in range(6):
         xx=[]
@@ -31,7 +31,14 @@ for x,y,c in [(67,172,'#495470'),(129,217,'#9f4945')]:
     crayon([(x,y+26),(x-19,y+69),(x+20,y+67),(x,y+26)],c)
     crayon([(x-15,y+93),(x,y+65),(x+16,y+92)],c)
     crayon([(x-21,y+56),(x,y+43),(x+24,y+56)],c)
-text(179,30,'NANA',31,'#86614c','comic')
+# Written by the same child who drew the house. Keep the rest of the image's random sequence.
+state=random.getstate()
+for path in [[(114,49),(113,15),(135,45),(137,11)],
+             [(144,47),(157,13),(168,47)],[(150,36),(164,34)],
+             [(178,45),(181,18),(202,47),(205,12)],
+             [(213,48),(225,10),(237,43)],[(219,34),(234,32)]]:
+    crayon(path,'#83503d')
+random.setstate(state)
 red='#93382f';ink='#354754';ivory='#e6ddbb'
 d.rectangle((397,0,767,482),'#c7c7b3')
 d.rectangle((411,15,752,466),outline=ink,width=3)
@@ -45,7 +52,7 @@ for j,t in enumerate(['Welcome to our church','Morning Service   10 AM','Bible S
 d.rectangle((0,384,387,577),'#c7d4bf')
 text(192,424,'DENTAL CLINIC',32,'#266357','arialbd')
 text(189,463,'Your next appointment',22)
-text(189,516,'Jan. 9    8:30 am',33,'#414c75','comic')
+text(189,516,'Jan. 9    8:30 am',32,'#414c75','segoesc')
 d.line((34,539,348,539),ink,1)
 d.rectangle((0,588,493,875),'#e5d9b3')
 d.rectangle((10,598,482,665),red)
@@ -89,6 +96,7 @@ d.ellipse((919,87,926,94),'#eeddb5');d.ellipse((920,88,925,93),dark)
 d.polygon([(912,114),(883,106),(853,133),(889,139)],blue)
 for j in range(3):d.line((881+j*7,115,866+j*7,130),pale,width=2)
 write('notes_thin',np.asarray(a).astype('f')+(field(43)*3+field(1000)*5)[:,:,None])
+if '--paper' in sys.argv:raise SystemExit(0)
 y,x=np.indices((1024,1024),dtype='f');x/=1023;y/=1023
 dirt=field(67)*.31+field(233)*.29+field(619)*.31
 wear=np.exp(-((x-.104)/.071)**2-((y-.414)/.14)**4)

@@ -1,10 +1,12 @@
-﻿"""Mudroom. Simulated coat shells with tailored plackets, cuffs, lapels and closures."""
+"""Mudroom. Simulated coat shells with tailored plackets, cuffs, lapels and closures."""
 import numpy as np
 for m,base in [('melton','coat'),('loden','coat'),('fawn','knit'),('cran','coat'),('wheat','knit')]:
     maps[m]=(.51,.49,'yarn_'+m,'yarn_'+base)
     palette[m]=palette['coat']
 maps.update({'rubber':(.41,.356,'rubber'),'thaw':(1,1,'thaw')})
 palette.update({'rubber':('342f29',.36),'thaw':('38322a',.22)})
+maps['tartan']=(.29,.29,'tartan')
+palette['tartan']=palette['cran']
 def clothgrid(g,m,nx,ny,fn,w,h,flip=False,mm=.00185):
     # Surface thickened along its simulated normals. Close all four selvedges.
     A=np.array([[list(fn(i/nx,j/ny)) for i in range(nx+1)] for j in range(ny+1)])
@@ -21,6 +23,102 @@ def clothgrid(g,m,nx,ny,fn,w,h,flip=False,mm=.00185):
     loop=list(range(W))+list(range(W*2-1,(ny+1)*W,W))+list(range((ny+1)*W-2,ny*W-1,-1))+list(range((ny-1)*W,0,-W))
     for i,j in zip(loop,loop[1:]+loop[:1]):
         g.face([a+i,b+i,b+j,a+j][::-1 if flip else 1],m)
+def muffler(g):
+    # A long folded winter scarf hangs over the navy coat's collar. Each
+    # edge gets a different drop, so the two knotted ends remain visible.
+    def wrap(u,t):
+        a=pi+.43+t*(2*pi-.86)+.11*(u-.5)
+        r=.110+.006*sin(12*u+.7*sin(6*a))+.007*cos(4*a+u*2.5)
+        return Vector((-.049+(r+.027)*cos(a),r*sin(a),.037-.106*u+.026*cos(a)+.012*sin(a*3+u)))
+    clothgrid(g,'tartan',13,37,wrap,.127,.736,mm=.0034)
+    for side in (-1,1):
+        length=.36 if side==-1 else .58
+        def end(u,t):
+            p=wrap(u,max(0,side))
+            s=u-.5
+            x=-.209+.023*t+.013*sin(t*7+side+4*u)+.005*sin(15*u+4*t)
+            y=side*(.051+.01*cos(3*t))+.105*s+.016*sin(6*t+3*u)
+            z=-.048-t*length+.034*s*side-.014*sin(2.4*u+t*4)
+            h=min(1,t*9)
+            return p.lerp(Vector((x,y,z)),h)
+        clothgrid(g,'tartan',14,32,end,.12,length,mm=.003)
+        for i in range(24):
+            p=end((i+.35)/24,1)
+            q=p+Vector((.006*sin(i),.005*cos(i),-.015))
+            bend(g,'cran' if i%8<5 else 'wheat',[p,q,q+Vector((.012*cos(i*4),.01*sin(i*3),-.032-.007*cos(i*4)))],.0016,4)
+def hanging(g,num,m,A):
+    # The loop carries the coat at one point. Gravity pulls the front
+    # facings down more than the back, exposing the inside of the shell.
+    ny,nx,_=A.shape;L=-float(A[0,0,2])
+    def body(u,v):
+        i=min(nx-2,int((nx-1)*u));j=min(ny-2,int((ny-1)*v))
+        du=(nx-1)*u-i;dv=(ny-1)*v-j
+        p=Vector((1-dv)*((1-du)*A[j,i]+du*A[j,i+1])+dv*((1-du)*A[j+1,i]+du*A[j+1,i+1]))
+        t=1-v
+        q=.39+.14*cos(3*t+num)+.18*t**3
+        a=pi+q+u*(2*pi-2*q)
+        tail=sin(t*pi)
+        c=math.exp(-t*9)
+        r=(1-.74*c)*(.101+.011*tail+.015*t)
+        dr=.013*sin(6*a+.8*t+num)+.009*sin(12*a+2.1*t+num)+.006*cos(3*a-.8*t)
+        x=-.048+.049*c+.90*(r+dr)*cos(a)-.021*tail
+        y=(r*1.04+dr)*sin(a)
+        z=-L*t-.029*c-.047*c*(1-cos(a))+.014*sin(3*a+t*3)*(1-c)
+        p.x-=.04
+        return Vector((x,y,z)).lerp(p,.49*(1-c))
+    clothgrid(g,m,42,53,body,.769,L,mm=.0026)
+    for sign in (-1,1):
+        def front(u,v):
+            k=.043+.038*math.exp(-((v-.853)/.105)**2)
+            p=body(k*u if sign<0 else 1-k*u,v)
+            p.x-=.0035+.009*sin(u*pi)+.018*v**4
+            p.z-=.003*u
+            return p
+        clothgrid(g,m,5,53,front,.048,L,flip=sign>0,mm=.0026)
+        bend(g,m,[front(0,t/53) for t in range(54)],.0028,6)
+        if sign==1:
+            for t in [.166,.296,.426,.556,.686]:
+                p=front(.37,t)
+                g.rod('iron',p,p+Vector((-.008,0,0)),.0098,14)
+                for y in [-.002,.002]:
+                    k=p+Vector((-.0082,y,.0))
+                    g.rod(m,k+Vector((0,0,-.0019)),k+Vector((0,0,.0019)),.00063,5)
+        # The cloth is flattened at the cuff. A long fold runs from the
+        # shoulder seam with two much shorter wrinkles at the bent elbow.
+        def arm(u,v):
+            a=2*pi*u
+            z=-.053-v*(.708+.053*cos(4*num+sign))
+            shoulder=1-math.exp(-v*10)
+            cuff=1-.32*v
+            b=math.exp(-((v-.575)/.113)**2)
+            drop=math.exp(-v*12)
+            bendv=.004*b*(cos(44*v+2*sin(a)+sign)+.68*cos(61*v+3*cos(a)))
+            fold=.009*cos(3*a+v*2+num)+.004*sin(5*a+v*3.7)+.0025*cos(9*a-1.6*v)
+            rx=(.061*shoulder+.012*drop)*cuff+fold*shoulder+bendv
+            ry=(.03*shoulder+.007*drop)*cuff+fold*.49*shoulder+bendv
+            x=-.042-.072*shoulder-.024*sin(pi*v)+.018*sin(4*v+sign+num)
+            y=sign*(.029+(.069+.01*sin(v*4+num))*shoulder)
+            x+=.027*sign*sin(pi*v+.4*num)
+            return Vector((x+rx*cos(a),y+ry*sin(a),z+.012*cos(a+num*.3)+.008*sin(a*2+3*v)))
+        clothgrid(g,m,26,37,arm,.291,.728,flip=True,mm=.00245)
+        def cuff(u,v):
+            p=arm(u,.935+v*.065)
+            return p+Vector((.0042*cos(u*2*pi),.0042*sin(u*2*pi),-.0032))
+        clothgrid(g,m,26,3,cuff,.26,.057,flip=True,mm=.00285)
+        bend(g,m,[cuff(i/26,.91) for i in range(27)],.0024,6)
+        bend(g,m,[arm(.538,t/38)+Vector((-.0021,0,0)) for t in range(37)],.00193,6)
+        p=cuff(.525,.58)
+        g.rod('iron',p,p+Vector((-.005,0,0)),.0069,12)
+    # Open folded collar, visible tape loop on the worn hanger.
+    def neck(u,v):
+        a=pi+.48+u*(2*pi-.96)
+        edge=.041+.043*v
+        return (-.022+edge*cos(a),edge*sin(a),-.032-.069*v+.028*cos(a)-.022*(1-v)*sin(a*2))
+    clothgrid(g,m,36,7,neck,.434,.089,mm=.0036)
+    bend(g,m,[neck(i/37,1) for i in range(38)],.0048,6)
+    bend(g,'hem',[(.007,.019*cos(t),-.037+.048*sin(t)) for t in (pi*i/18 for i in range(19))],.004,7)
+    if num==5:muffler(g)
+
 def coat(num,u,m):
     x=6.798 if num!=6 else 6.741
     g=Batch('dy_coat'+str(num),(x,u,1.754))
@@ -32,86 +130,28 @@ def coat(num,u,m):
             B=A.copy()
             A[1:-1,1:-1]=.52*B[1:-1,1:-1]+.12*(B[:-2,1:-1]+B[2:,1:-1]+B[1:-1,:-2]+B[1:-1,2:])
             A[1:-1,[0,-1]]=.55*B[1:-1,[0,-1]]+.225*(B[:-2,[0,-1]]+B[2:,[0,-1]])
-        A[:,:,0]=A[:,:,0]*1.05-.028
-        for i in range(6):
-            for j in [i,-1-i]:
-                A[:,j,0]-=.027*(1-i/6.)**2
-        A[:,:,1]*=1.07
-        ny,nx,_=A.shape
-        N=np.cross(np.gradient(A,axis=1),np.gradient(A,axis=0));N/=np.maximum(.0001,np.linalg.norm(N,axis=-1)[:,:,None])
-        L=-float(A[0,0,2])
-        def coatpt(u,t,s=.0):
-            y=t*(ny-1);x=u*(nx-1);i=min(nx-2,int(x));j=min(ny-2,int(y));y-=j;x-=i
-            def lerp(q):return (q[j,i]*(1-x)+q[j,i+1]*x)*(1-y)+(q[j+1,i]*x+q[j+1,i+1]*(1-x))*y
-            return Vector(lerp(A)+s*lerp(N))
-        clothgrid(g,m,nx-1,ny-1,coatpt,.715,L,mm=.00215)
-        for j in (0,1):
-            def lap(u,t):
-                f=.047+.064*math.exp(-((t-.847)/.102)**2)
-                k=abs(j-.005-u*f)
-                return coatpt(k,t,.002)+Vector((-.006-.006*sin(u*pi)-max(0,.036*(t-.64)),0,0))
-            clothgrid(g,m,6,48,lap,.058,L,flip=j==1)
-            bend(g,m,[lap(.01,i/52) for i in range(53)],.0025,6)
-            for stitch in range(123):
-                t=(stitch+.38)/123
-                p=lap(.414,t);q=lap(.414,t+.0039)
-                g.rod('coat' if num%2 else 'rail',p-Vector((.00235,0,0)),q-Vector((.00235,0,0)),.00051,4)
-            if j:
-                for t in [.195,.32,.445,.57,.695]:
-                    p=lap(.494,t)
-                    g.rod('iron',p,p+Vector((-.006,0,0)),.011,18)
-                    g.rod('black',p+Vector((-.005,0,0)),p+Vector((-.007,0,0)),.007,12)
-        # Collar rolls outward from the pinned neckline. Contrasting lining on two wool coats.
-        def collar(u,t):
-            a=pi+.45+u*(2*pi-.90)
-            r=.05+.067*sin(t*1.95)
-            h=-.142+.183*t+.043*cos(a)-.025*cos(2*pi*u)
-            return -.034+r*cos(a)+.007*sin(5*a),r*sin(a),h+.01*cos(a*4+num)
-        clothgrid(g,m,34,11,collar,.63,.17,mm=.0048)
-        bend(g,'fawn' if num==1 else 'wheat' if num==4 else m,[collar(j/44,1) for j in range(45)],.007,8)
-        for s in (-1,1):
-            # Bent sleeves, flattened in the closely spaced stack. Compressed
-            # diagonal folds at the elbow, a rolled cuff and a stitched seam.
-            length=.65+.036*sin(num*5+s)
-            def point(u,v):
-                a=2*pi*u;z=-.135-(1-v)*length
-                sinv=sin(v*pi)
-                elbow=math.exp(-((v-.514)/.231)**2)
-                fold=.004*sin(6*a+num+v*2)+.003*cos(a*9-3*v)
-                fold+=elbow*(.008*cos(v*31+2*sin(a))+.006*sin(v*54+2.45*cos(a)))
-                fold+=.004*sin(4*a+3*cos(v*7))
-                cap=min(1,.23+7.2*(1-v))
-                rad=.041+.022*v+fold
-                cx=-.107+.057*v-.013*sinv+.018*cos(v*6+s+num)
-                cy=s*(.085+.013*sinv-.048*v**8)+.008*cos(v*3+num)
-                return Vector((cx+rad*cap*1.245*cos(a),cy+rad*.785*cap*sin(a),z+.008*sin(4*a+3*v)+s*.016*sin(a)))
-            clothgrid(g,m,28,40,point,.338,length,mm=.0026)
-            def cuff(u,t):
-                p=point(u,t*.081);return p+Vector((.006*cos(2*pi*u),.006*sin(2*pi*u),-.009))
-            clothgrid(g,m,22,4,cuff,.341,.061,mm=.0036)
-            bend(g,m,[point(.53,k/38)-Vector((.0022,0,0)) for k in range(39)],.0024,6)
-            bend(g,m,[cuff(k/27,.88) for k in range(28)],.003,6)
-            p=cuff(.484,.44)
-            g.rod('brass',p,p+Vector((-.007,0,0)),.007,12)
-        bend(g,m,[coatpt(i/48,.012,.002) for i in range(49)],.0032,6)
+        hanging(g,num,m,A)
     o=g.finish();o['wanders']=1
     if num==6:o['initially_hidden']=1
 
+palette.update({'plate':('c3c6c5',.26,.87),'galosh':('30302d',.4)})
+maps.update({'plate':(.251,.343,'plate'),'galosh':(.187,.16,'galosh')})
 def machine(g,i,y):
     # Painted cabinet seams, capped levelling feet, controls under a clear lens.
     card(g,(0,1520+i*256,1536,256),(4.864,y+.318,.970),.589,.125)
     for p in [y+.02,y+.603]:
         for x in [4.794,5.306]:g.rod('rubber',(x,p,0),(x,p,.022),.018,12)
-        g.box('zinc',4.862,p,.899,4.868,p+.011,1.043)
-        for z in [.914,1.031]:bolt(g,(4.866,p+.006,z),(1,0,0),'steel',.0031)
-    for zz in [.895,1.037]:
-        g.box('cast',4.862,y+.024,zz,4.867,y+.613,zz+.006)
+        for offs,r in ((.0018,.0021),(.006,.0039),(.0108,.0021)):
+            g.rod('plate',(4.866,p+offs,.898),(4.866,p+offs,1.043),r,12)
+        for z in [.914,1.031]:bolt(g,(4.869,p+.006,z),(1,0,0),'plate',.0028)
+    for zz in [.900,1.038]:
+        g.rod('plate',(4.864,y+.024,zz),(4.864,y+.613,zz),.0045,10)
     for j,r in enumerate([.022,.024,.039]):
         u=y+.0235+.589*([239,598,1226][j]/1536)
         with g.at(frame((4.864,u,.970),pi/2,'Y')):
             g.lathe('black',0,0,[(0,r*1.07),(.006,r*1.1),(.009,r)],30)
             g.lathe('shellac',0,0,[(.006,r),(.013,r*1.02),(.031,r*.91),(.034,r*.875),(.035,r*.82)],36)
-            g.lathe('steel',0,0,[(.035,r*.813),(.036,r*.808),(.037,r*.759)],30)
+            g.lathe('plate',0,0,[(.035,r*.813),(.036,r*.808),(.037,r*.759)],30)
             for k in range(31):
                 a=2*pi*k/31
                 g.rod('shellac',(r*cos(a),r*sin(a),.013),(.89*r*cos(a),.89*r*sin(a),.031),.00118,5)

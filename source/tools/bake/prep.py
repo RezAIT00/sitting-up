@@ -284,10 +284,10 @@ def bm(k):
         f={'shade':.55,'thin':.45,'sheet':.3}[kind]; tr=A('ShaderNodeBsdfTranslucent'); colour(tr.inputs[0]); real=mixs(real,tr.outputs[0],f)
         wt=A('ShaderNodeBsdfTranslucent'); wt.inputs[0].default_value=(1,1,1,1); cam=mixs(cam,wt.outputs[0],f); solid=False
     if kind in('glass','plastic','wet','frost') and kind!='wet':
-        tp=A('ShaderNodeBsdfTransparent'); tp.inputs[0].default_value={'glass':(.9,.92,.91,1),'plastic':(.88,.88,.86,1),'frost':(.75,.78,.78,1)}[kind]
+        tp=A('ShaderNodeBsdfTransparent'); tp.inputs[0].default_value={'glass':(.9,.92,.91,1),'plastic':(.88,.88,.86,1),'frost':(.94,.95,.95,1)}[kind]
         gl=A('ShaderNodeBsdfAnisotropic'); gl.inputs['Roughness'].default_value=.05; fr=A('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45; mm=A('ShaderNodeMath'); mm.operation='MULTIPLY'; iv=A('ShaderNodeMath'); iv.operation='SUBTRACT'; iv.inputs[0].default_value=1; Lk(lp.outputs['Is Shadow Ray'],iv.inputs[1]); Lk(fr.outputs[0],mm.inputs[0]); Lk(iv.outputs[0],mm.inputs[1])
         real=mixs(tp.outputs[0],gl.outputs[0],mm.outputs[0]); solid=False
-        if kind=='frost': tl=A('ShaderNodeBsdfTranslucent'); tl.inputs[0].default_value=(.8,.82,.82,1); real=mixs(real,tl.outputs[0],.7)
+        # milk glass lets the sky straight through here: a soft sky looks the same behind it. With two scattering faces 5 % of the light arrived in the bathroom, and the noise of the rest became clouds on the curtain
     if kind in('cut','decal') :
         tp=A('ShaderNodeBsdfTransparent'); solid=False; real=mixs(tp.outputs[0],real,c.outputs[1] if c and s['tex_alpha'] else float(s['alpha']))
     if solid:                                   # back sides glow in the "am I inside something?" pass
@@ -375,12 +375,14 @@ for key,c in CFG['lamps'].items():                       # lamps without a model
         c={**DEF[q[1]],**CFG['lamps'].get('.'.join(q[:2]),{}),**c}; rot=Vector(c['dir']).to_track_quat('-Z','Y') if 'dir' in c else None
         o=lightobj('L_'+key,c['type'],c['pos'],c,rot,c.get('size')); have.setdefault((q[0],q[1]),[]).append(o.name)
         if q[0]==ROOM: webl.append(dict(id=key,layer=q[1],pos=list(c['pos']),color=list(c['color']),power=c['power'],type=c['type']))
+# film lamps of one room, here and not in lights.json, so that no other room is baked again. The basement has no window: cold light falls down its open stairs, the second colour beside the fire
+FILM={'basement':{'night':[dict(type='area',pos=[6.42,5.2,1.7],size=[.3,.3],dir=[0,-2.9,-4.1],color=[.6,.8,1.],power=8)]}}
 sky={}
 for ly,c in CFG['outside'].items():
     if ROOM not in rooms and ly not in RC.get('layers',[]): continue
     if 'rooms' in c and ROOM not in c['rooms']: continue
     names=[]
-    for i,l in enumerate(c.get('lights',[])):
+    for i,l in enumerate(c.get('lights',[])+FILM.get(ROOM,{}).get(ly,[])):
         l={'color':(1,1,1),**l}
         if ROOM not in l.pop('rooms',[ROOM]): continue
         rot=Vector(l['dir']).to_track_quat('-Z','Y') if 'dir' in l else None; names.append(lightobj(f'L_{ly}.{i}',l['type'],l.get('pos',(0,0,20)),l,rot,l.get('size')).name)

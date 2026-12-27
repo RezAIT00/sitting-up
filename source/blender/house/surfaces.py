@@ -1,4 +1,4 @@
-﻿"""Bake PBR sets and object-space age masks. Run via python -I tools/gate.py build -- python -I blender/house/surfaces.py."""
+"""Bake PBR sets and object-space age masks. Run via python -I tools/gate.py build -- python -I blender/house/surfaces.py."""
 from pathlib import Path
 import sys,os,math
 for k in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS'):os.environ[k]='2'
@@ -213,32 +213,59 @@ def macros():
         l=np.sqrt(((x-a)/w)**2+((y-b)/h)**2)+f*.089
         s+=sat((1-l)*25)*11+np.exp(-((l-1.05)/.035)**2)*13+np.exp(-((l-.71)/.05)**2)*6
     macro('plaster',f*2.2-s-cr,f*5+s,s)
-def ice():
-    rand(1910)
+def hoarfrost():
+    rand(83931)
     n=1024
     u,v=xy(n)
-    f=noise(n,[(1,.5),(5,.61),(16,.45),(47,.56)])
-    d=np.minimum.reduce((u,1-u,v,1-v))
-    alpha=105*np.exp(-d/.065)*sat(.69+f*.27)+sat(.38+f*.20)*15
-    def fern(X,Y,a,L,dep):
+    f=noise(n,[(1,.48),(4,.56),(15,.55),(37,.41),(86,.34)])
+    g1=stan(fld(n,53));g2=stan(fld(n,8,2))
+    # Condensation collects where the bottom rail meets the stiles.
+    h=.017+.027*(.54+.34*g1)+.132*np.exp(-u*9)+.073*np.exp(-(1.-u)*6.1)
+    depth=h+.008*f+.01*g2-v
+    sill=sat(.49+depth*7.7)
+    left=sat(.39+(.006+.021*g1+.006*f-u+.04*(1-v)**3)*9)
+    right=sat(.39+(.008-.01*g1+.008*f-(1-u)+.034*(1-v)**3)*11)
+    edge=np.maximum(left,right)*(.9-.81*v)
+    top=sat((v-.979+.007*g2)*18)*sat(.33+.21*g1)
+    milky=np.maximum.reduce((sill,edge,top))
+    # Finch-sized clusters of branching crystal growth, interrupted by
+    # clear areas and a fine, slushy meniscus around each pane.
+    alpha=np.zeros_like(f)
+    def grow(X,Y,a,L,dep,strength):
         points=[(X,Y)]
-        for i in range(12):
-            a+=rg.uniform(-.13,.13)
+        for i in range(9):
+            a+=rg.uniform(-.19,.19)
             x,y=points[-1]
-            x+=math.cos(a)*L/12;y+=math.sin(a)*L/12
+            x+=math.cos(a)*L/9;y+=math.sin(a)*L/9
             points.append((x,y))
-            if dep and i%2==0:
+            if dep and rg.random()<.47:
                 for s in [-1,1]:
-                    fern(x,y,a+s*rg.uniform(.51,1.11),L*rg.uniform(.24,.51)*(1-i/13),dep-1)
-        cv.polylines(alpha,[np.int32(points)],False,float(rg.uniform(81,190)),1 if dep<2 else 2)
-    for a in range(4):
-        for i in range(44):
-            x=rg.uniform(0,n)
-            X,Y=[(x,0),(n,x),(x,n),(0,x)][a]
-            fern(X,Y,(a+1)*math.pi*.5+rg.uniform(-.9,.9),rg.uniform(18,184),2)
-    alpha=alpha*.7+cv.GaussianBlur(alpha,(9,9),2.5)*.43
-    save('ice_c.png',np.dstack(([179,190,193]+rgb(f*9),alpha)))
-    norm('ice',alpha,.009)
+                    grow(x,y,a+s*rg.uniform(.46,1.06),L*rg.uniform(.29,.69)*(1-i/11),dep-1,strength*.78)
+        cv.polylines(alpha,[np.int32(points)],False,float(rg.uniform(.59,1.)*strength),1 if dep<2 else 2)
+    for _ in range(670):
+        x=rg.uniform(0,n)
+        r=rg.random()
+        if r<.56:
+            X,Y=x,rg.uniform(959,1026)
+            depth=68+102*math.exp(-x/124)+68*math.exp(-(1024-x)/91)
+            direction=-1.57;weight=1.
+        elif r<.95:
+            side=rg.random()>.55
+            X,Y=(n if side else 0),1024*(1-rg.random()**2.2)
+            depth=15+116*(Y/n)**2.9;direction=math.pi if side else 0;weight=.23+.74*Y/n
+        else:
+            X,Y=x,0;direction=1.57;depth=29;weight=.16
+        grow(X,Y,direction+rg.uniform(-1.,1.),rg.uniform(.1,1.4)*depth,2,weight)
+    fluff=cv.GaussianBlur(alpha,(11,11),2.3)
+    a=milky*(.36+.075*f)+.064*sat(.48+f*.28)*milky+.34*alpha+.42*fluff
+    a+=.12*sat(1-abs(u-.032)*39)*sat(.54+.26*g1)*sat(.61-v)
+    a+=sat((.015+f*.004-np.minimum.reduce((u,1-u,v,1-v)))*37)*(.49-.33*v)
+    a=255*sat(a)
+    save('ice_c.png',np.dstack(([176,189,196]+rgb(f*8),a)))
+    norm('ice',a,.007)
+    save('ice_n_web.png',rs(cv.imread(str(dst/'ice_n.png'))[:,:,::-1],512))
+def ice():
+    hoarfrost()
     a=cv.imread(str(HERE.parents[1]/'game/assets/paper/breakers.png'),cv.IMREAD_UNCHANGED)
     a=rs(a,(512,1024))
     c=rgb(fld((512,1024),4)*6+fld((512,1024),33)*6)+[216,194,156]

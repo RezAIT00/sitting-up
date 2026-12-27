@@ -26,7 +26,7 @@ def gait(q,stairs=0,run=False):
     y=-stairs*.184*(2*t-.5)+stairs*.184*2*(u*u*(3-2*u))
     return np.array([y+(.15 if stairs else .087 if run else .056)*np.sin(np.pi*u)**2,
       (.5-2*t+2*u*u*(3-2*u))*stride])
-def pose(q=0,walk=0,stairs=0,reach=0,chair=0,bed=0,sit=0,run=False):
+def pose(q=0,walk=0,stairs=0,reach=0,chair=0,bed=0,sit=0,run=False,one_arm=False,drag=False):
     m=np.tile(np.eye(3),(127,1,1));d=np.zeros((127,3))
     roll=.018*walk*np.sin(2*np.pi*q)
     hip=np.array([roll,-.004-.332*chair,-.012+.025*walk*np.cos(4*np.pi*q)])
@@ -37,6 +37,8 @@ def pose(q=0,walk=0,stairs=0,reach=0,chair=0,bed=0,sit=0,run=False):
     for side in [1,-1]:
         j=0 if side>0 else 16
         dy,dz=walk*gait(q+(0 if side>0 else .5),stairs,run)
+        if drag and not run and not stairs and side<0:
+            dy*=.009/.056
         up=p[2+j]+hip
         toe=np.array([side*.074,.068+dy,-.038+dz+.38*chair])
         knee=.5*(up+toe)
@@ -47,13 +49,14 @@ def pose(q=0,walk=0,stairs=0,reach=0,chair=0,bed=0,sit=0,run=False):
         yaw=R.from_euler('y',-side*.125).as_matrix()
         m[j+4:j+9]=yaw;d[j+4:j+9]=toe-yaw@p[4+j]
         j=36 if side>0 else 0
+        raise_arm=0. if one_arm and side>0 else reach
         shoulder=p[39+j]+hip
-        elbow=shoulder+np.array([.042*side,-.224+.145*reach,.025+.2*reach-side*.042*walk*np.cos(q*2*np.pi)])
-        wrist=elbow+np.array([(-.033-.036*chair)*side,-.203+.224*reach+.16*chair,
-          .119+.132*reach+.114*chair-side*.062*walk*np.cos(q*2*np.pi)])
+        elbow=shoulder+np.array([.042*side,-.224+.145*raise_arm,.025+.2*raise_arm-side*.042*walk*np.cos(q*2*np.pi)])
+        wrist=elbow+np.array([(-.033-.036*chair)*side,-.203+.224*raise_arm+.16*chair,
+          .119+.132*raise_arm+.114*chair-side*.062*walk*np.cos(q*2*np.pi)])
         link(np.array([39,69,70,71,72,73])+j,39+j,40+j,shoulder,elbow)
         link(np.array([40,41,65,66,67,68])+j,40+j,41+j,elbow,wrist)
-        direction=np.array([-.045*side,-.153+.19*reach+.13*chair,.025+.13*reach+.13*chair])
+        direction=np.array([-.045*side,-.153+.19*raise_arm+.13*chair,.025+.13*raise_arm+.13*chair])
         link(slice(j+42,j+65),j+41,j+55,wrist,wrist+direction)
     v=sum(((m[i]@V[:,:,None])[:,:,0]+d[i])*w[:,None] for i,w in zip(idx.T,wt.T))
     x,y,z=v.T

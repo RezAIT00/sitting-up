@@ -139,7 +139,7 @@ export function buildWorld(ctx) {
     const into = { front: [0, 1], kitchen: [-1, 0], mudroom: [0, 1], back: [0, -1], basement: [0, 1], nana: [-1, 0], closet: [0, 1], sewing: [-1, 0], bath: [0, 1] }[d.id];
     const s = Math.sign(Math.cos(a0) * into[1] - Math.sin(a0) * into[0]) || 1;
     const max = { front: 105, back: 92, basement: 98, closet: 105, nana: 165, bath: 100, kitchen: 165, sewing: 165, mudroom: 100 }[d.id] ?? 100;
-    doors.set(d.id, { id: d.id, a: d.a, b: d.b, plan: d, open: 0, goal: 0, speed: 1.4, locked: d.id === 'front' || d.id === 'back', moving: false, by: 'player',
+    doors.set(d.id, { id: d.id, a: d.a, b: d.b, plan: d, open: 0, goal: 0, speed: 1.4, bolt: d.id === 'front' || d.id === 'back', get locked() { return this.bolt || !!ctx.rooms?.waiting(this); }, set locked(v) { this.bolt = v; }, /* also shut as long as the room behind it is still on its way (rooms.js) */ moving: false, by: 'player',
       hx, hy, z, len: Math.abs(other - d.hinge[0]), a0, sign: s, rest: max > 120 ? 1 : Math.min(1, 98 / max), max: (max * Math.PI) / 180, top: d.top,
       cx: d.axis === 'x' ? mid : (d.span[0] + d.span[1]) / 2, cy: d.axis === 'x' ? (d.span[0] + d.span[1]) / 2 : mid, into,
       pos: P(d.axis === 'x' ? mid : (d.span[0] + d.span[1]) / 2, d.axis === 'x' ? (d.span[0] + d.span[1]) / 2 : mid, z + 1),
@@ -150,14 +150,17 @@ export function buildWorld(ctx) {
     set(id, open, o = {}) { const d = doors.get(id); if (!d) return; const goal = clamp(open === true ? d.rest : +open);
       if (d.locked && goal > 0.02 && !o.force) { ctx.events.emit('door', { id, open: d.open, by: o.by ?? 'player', kind: 'locked' }); return false; }
       if (Math.abs(goal - d.goal) < 0.01 && !d.moving) return true;
-      d.by = o.by ?? 'player'; d.speed = o.speed ?? 1.25; d.silent = !!o.silent; d.slammed = !!o.slam;
-      if (o.instant) { d.open = d.goal = goal; d.moving = false; return true; }
+      d.by = o.by ?? 'player'; d.speed = o.speed ?? (d.by === 'player' ? 0.92 : 1.25); d.silent = !!o.silent; d.slammed = !!o.slam;
+      if (o.instant) { d.open = d.goal = goal; d.moving = false; d.put = true; return true; }
       if (!d.silent) ctx.events.emit('door', { id, open: goal, by: d.by, kind: o.slam ? 'slam' : goal > d.open ? 'open' : 'close' });
       d.goal = goal; d.moving = true; return true; },
     slam(id, o = {}) { return doorApi.set(id, 0, { speed: 9, slam: true, by: 'nana', ...o }); },
+    // moved by his hand: straight to that angle, no goal, no sound (grip.js does that). Clicks shut or knocks against its stop with the speed it has (m/s at the knob)
+    hand(d, open, speed = 0) { const was = d.open; d.moving = false; d.by = 'player'; d.open = d.goal = clamp(open); if (was > 0.004 && open <= 0.004) { d.open = d.goal = 0; ctx.events.emit('door', { id: d.id, open: 0, by: 'player', kind: speed > 1.5 ? 'slam' : 'latch', speed }); return 'shut'; } if (was < 1 && open >= 1) { return 'stop'; } return null; },
+    leafDistance(d, v) { const [ax, ay, bx, by] = leaf(d), vx = bx - ax, vy = by - ay, x = v.x - ax, y = -v.z - ay, t = clamp((x * vx + y * vy) / (vx * vx + vy * vy)); return Math.hypot(x - vx * t, y - vy * t); },
     lock(id, v = true) { const d = doors.get(id); if (d) d.locked = v; },
     toggle(id, o) { const d = doors.get(id); return doorApi.set(id, d.goal > 0.3 ? 0 : true, o); },
-    reset() { for (const d of doors.values()) { d.open = d.goal = 0; d.moving = false; d.locked = d.id === 'front' || d.id === 'back'; } },
+    reset() { for (const d of doors.values()) { d.open = d.goal = 0; d.moving = d.held = false; d.put = true; d.locked = d.id === 'front' || d.id === 'back'; } },
   };
   function updateDoors(dt) { for (const d of doors.values()) { if (!d.moving) continue;
     const dir = Math.sign(d.goal - d.open), left = Math.abs(d.goal - d.open), v = d.slammed ? d.speed : d.speed * clamp(0.25 + 2.2 * left, 0.25, 1);
@@ -177,9 +180,9 @@ export function buildWorld(ctx) {
       const vx = bx - ax, vy = by - ay, t = clamp(((p.x - ax) * vx + (p.y - ay) * vy) / (vx * vx + vy * vy)), dx = p.x - ax - vx * t, dy = p.y - ay - vy * t, dd = Math.hypot(dx, dy), rr = (d.open < 0.12 ? r : r * 0.62) + 0.02;
       if (dd >= rr) continue;
       if (dd < 1e-6) { p.x -= d.into[0] * rr; p.y -= d.into[1] * rr; continue; }
-      if (d.open > 0.16 && !d.moving && t > 0.12) { // an open door gives way to a body
-        const side = Math.sign(vx * dy - vy * dx) || 1, want = -side * d.sign * ((rr - dd) / (t * d.len)) / d.max, was = d.open;
-        d.open = d.goal = clamp(d.open + want, 0.16, 1); if (Math.abs(d.open - was) > Math.abs(want) * 0.9) continue; }
+      const side = Math.sign(vx * dy - vy * dx) || 1, want = -side * d.sign * ((rr - dd) / (t * d.len)) / d.max;
+      if (!d.moving && !d.held && t > 0.12 && (d.open > 0.16 || (d.open > 0.025 && want > 0))) { // an open door gives way to a body, one that stands ajar can be pushed on
+        const was = d.open; d.open = d.goal = clamp(d.open + want, Math.min(was, 0.16), 1); if (Math.abs(d.open - was) > Math.abs(want) * 0.9) continue; }
       p.x += (dx / dd) * (rr - dd); p.y += (dy / dd) * (rr - dd); } }
   const blocked = (x, y, z, r) => { for (const b of boxes) { if (!b.move || !overlap(b.z0, b.z1, z + STEP, z + TALL)) continue; const dx = x - clamp(x, b.x0, b.x1), dy = y - clamp(y, b.y0, b.y1); if (dx * dx + dy * dy < r * r - 1e-6) return true; } return false; };
 

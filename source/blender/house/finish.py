@@ -1,4 +1,4 @@
-﻿"""Materials, finish carpentry & building services. Executed in build.py."""
+"""Materials, finish carpentry & building services. Executed in build.py."""
 sys.path.insert(0,str(HERE.parent/'light'))
 import sitmat
 maps.update({
@@ -23,14 +23,16 @@ def mapped(m):
     w,h,p,*override=maps[m]
     d=HERE/'maps'
     def path(base,s,alt):
-        f=d/(base+'_'+s+('.png' if s in ('n','m') or base in ('ice','pencil','fissure','web') or (base in ('thaw','lampblack') and s=='c') else '.jpg'))
+        f=d/(base+'_'+s+('.png' if s in ('n','m') or base in ('ice','pencil','fissure','web') or (base in ('thaw','lampblack','rime') and s=='c') else '.jpg'))
         tier=f.with_name(f.stem+'_web'+f.suffix)
         return str(tier) if tier.exists() else str(f) if f.exists() else alt
     h,r,met,alpha=(list(palette[m])+[0.,1.])[:4]
     if len(palette[m])==3: alpha=1.
     suffix={'fissure':'_decal','pencil':'_decal','ice':'_decal','cutglass':'_glass','obscure':'_frost','snow':'_wet','mica':'_glass','melt':'_wet','label':'_thin','web':'_decal'}.get(m,'')
     strength={'brass':.73,'steel':.22,'iron':.85,'cream':.72,'porcelain':.24,'oak':.68,'rail':.66,'mahogany':.42,'plaster':.52,'cutglass':.12,'tiled':.63,'glass':.55,'ice':.58,'bath':.58,'snow':.3}.get(m,.62)
-    if m in ('thaw','lampblack'):suffix='_decal'
+    if m in ('thaw','lampblack','rime'):suffix='_decal'
+    if m in ('bare','arrival','crust','glaze','slush','maple'):suffix='_wet'
+    if m=='sleet':suffix='_glass'
     if m in papers:strength=.217
     if m=='bath':strength=.96
     if m=='basement':strength=1.06
@@ -39,7 +41,7 @@ def mapped(m):
     if m in ('basement','concrete','vinyl'):mac=p
     mat=mats[m]=sitmat.make('house_'+m+suffix,col=path(p,'c',srgb(h)),rgh=path(p,'r',r) if m!='obscure' else r,
         nrm=path(override[0] if override else p,'n',None),met=met,macro=path(mac,'m',None) if m in macros else None,
-        alpha=True if m=='ice' else (alpha if alpha<1 else None),normal_strength=strength)
+        alpha=True if m in ('ice','rime') else (alpha if alpha<1 else None),normal_strength=strength)
     if m in ('glass','cutglass','obscure'):
         bs=mat.node_tree.nodes.get('Principled BSDF')
         bs.inputs['IOR'].default_value=1.55
@@ -55,6 +57,8 @@ def macro_uv(m,g,ids):
     if m in ('rail','cream','hem','iron','green'):
         return [((x*.721+y*.93+z*.105)/6.41+.13,(z+.255)/6.41) for x,y,z in coords]
     if m=='runner': return [((x-6.12)/.72,(z+.02)/3.02) for x,y,z in coords]
+    if m=='maple':return [(((x+13)*.60+(y+14)*.44)/38,(z+.53)/12.6) for x,y,z in coords]
+    if m=='crust':return [((x+13)/34,(y+14)/38) for x,y,z in coords]
     if m=='snow':return [((x+25)/50,(y+25)/50) for x,y,z in coords]
     if m=='concrete':return [(x/7.2,y/5.5) for x,y,z in coords]
     if m in ('oak','oakup','plaster','skim','vinyl'):
@@ -172,7 +176,25 @@ def stair_finish(A,B,r,t,n):
                 for q in range(10):
                     a=q*pi/5
                     turn.rod('rail',(.015*cos(a),.015*sin(a),.015),(.044*cos(a),.044*sin(a),.011),.0055,7,.003)
-    turn.lathe('rail',x,y,[(1.125,.076),(1.135,.076),(1.147,.064),(1.15,.048),(1.161,.048),(1.165,.054),(1.175,.06),(1.19,.061),(1.203,.054),(1.213,.038),(1.218,.013)],28)
+    # Continuous walnut figure through the turned crown and top of the ball.
+    # Indexing by circumference had pulled the grain into a radial fan.
+    profile=[(1.125,.076),(1.133,.076),(1.135,.075),(1.146,.065),(1.149,.057),(1.15,.049),(1.153,.047),(1.159,.047)]
+    profile += [(1.183+.036*sin(t),.061*cos(t)) for t in (-.647+(pi/2+.646)*j/27 for j in range(28))]
+    N=72
+    def turned(x,y,z):
+        return (.146+x*.81+y*.38+z*.127,.27+z*.89+y*.37-x*.245)
+    prev=None
+    for h,R in profile:
+        pts=[(R*cos(j*2*pi/N),R*sin(j*2*pi/N),h) for j in range(N)]
+        uv=[turned(a,b,c) for a,b,c in pts]
+        start=turn.points([(x+a,y+b,c) for a,b,c in pts])
+        if prev is None:turn.face(list(range(start,start+N))[::-1],'rail',uv[::-1])
+        else:
+            for i in range(N):
+                j=(i+1)%N
+                turn.face([start-N+i,start-N+j,start+j,start+i],'rail',[prev[i],prev[j],uv[j],uv[i]],True)
+        prev=uv
+    turn.face(list(range(start,start+N)),'rail',uv,True)
     # Handrail's arched palm surface and thumb groove
     cross=[(-.029,-.068),(-.035,-.063),(-.035,-.055),(-.029,-.051),(-.027,-.042),(-.029,-.037),(-.039,-.033),(-.041,-.025),(-.038,-.014),(-.031,-.006),(-.020,-.002),(0,0)]
     g.sweep('rail',(x,A,r+.90),(1,0,0),(0,0,1),(0,1,r/t),cross+[(-a,b) for a,b in reversed(cross[:-1])],B-A)

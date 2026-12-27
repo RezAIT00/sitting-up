@@ -96,11 +96,22 @@ def pressed_sheet():
         z=.634+.017*k-.292*q**1.54+.004*sin(pi*u)-.17*drop**1.36-.025*drop*sin(7*v)
         z+=.022*exp(-((v-.201)/.049)**2)*u
         y=2.15+side*(min(1,abs(w)/.736)*.711+(.116+.018*k)*(1-exp(-q*7)))
-        x+=.016*sin(8*v+3*u)*q
+        # The post presses back on the outer layer. Slack at the corner
+        # hangs in two broad flutes. The left corner turns farther under.
+        a=u+.039*side
+        diagonal=sin(9*a-1.72*q+.64*side)+.44*cos(16*a+q+.8*side)
+        gather=q*q*(3-2*q)
+        turn=min(1,max(0,(abs(w)-.653)/.32))
+        depth=.029*diagonal*turn*(.31+.69*q)
+        x+=.014*sin(8*v+3*u)*q+.036*turn*sin(pi*u)+.037*gather*(1-u)*cos(3*a+q)
+        x+=.038*gather*(.78+.22*side)*sin(6*u+.2*side)+.025*gather*drop
+        y+=side*(depth+.031*gather*sin(4*u-.86*q)-.036*drop*gather)
+        z+=.134*gather*drop+.084*gather*(.5+.5*cos(6.1*u+.68*side))+.033*turn*drop
+        z+=.027*gather*sin(7*u+1.3*side)-.012*turn*diagonal
         z+=.004*sin(32*v-2*u)+.0025*(sin(u*21+8*v)+cos(v*134-6*u))+.002*sin(92*v-11*u)+.014*sin(11*u+4*v)*q
         return x,y,z
     # Only the top and visible folded edges are drawn.
-    surface('quilt',lambda u,v:layer(u,v,2),37,130,(.241,1.218))
+    surface('quilt',lambda u,v:layer(u,v,2),49,162,(.241,1.218))
     for side in [0,1]:
         def roll(u,v):
             k=2-2*v
@@ -209,8 +220,10 @@ def scan(k,loc,a=0,scale=1.):
 
 def linen_corner():
     group('st_closet_side')
-    for y in [.785,1.465]:
+    for y in [.785,1.4585]:
         box((6.613,y,1.025),(.59,.026,2.05),'paint',.003)
+    box((6.610,1.471,1.024),(.59,.022,2.048),'paint',.004,rot=.009)
+    box((6.312,1.462,1.025),(.028,.052,2.05),'paint',.004,rot=.036)
     for z in [.117,.52,.885,1.441,1.961]:
         box((6.616,1.126,z),(.56,.654,.026),'paint',.004)
     group('co_side_press',(6.61,1.126,1.02));box((6.61,1.126,1.02),(.596,.723,2.04),'ink',0)
@@ -221,12 +234,12 @@ def linen_corner():
     # The player reaches from the west, through the open front of these shelves.
     for z,h,n in [(.13,.042,6),(.533,.0425,5),(1.454,.045,6)]:
         for j in range(n):
-            soft_stack((U(6.568,6.64),U(1.056,1.165),z+h*(j+.5)),U(.435,.512),U(.389,.453),h+.003,'fold'+str((j+2)%6),pi/2+U(-.05,.061))
+            soft_stack((U(6.568,6.64),U(1.056,1.165),z+h*(j+.5)),U(.435,.512),U(.389,.453),h+.005,['towel1','washed','fold5','waffle','towel0','towel2'][j],pi/2+U(-.05,.061))
     with xf((6.588,1.027,.899),pi/2):
         group('ac_sheets',(0,.222,.158))
         group('dy_sheets_pile',(0,.117,.146))
         for k in range(7):
-            soft_stack((U(-.016,.016),U(-.014,.011),.0245+k*.048),U(.36,.421),U(.421,.473),.051,'fold'+str((k*5+2)%6),U(-.05,.05),lace_target=k==3)
+            soft_stack((U(-.016,.016),U(-.014,.011),.0245+k*.048),U(.363,.43),U(.412,.465),.051,['washed','waffle','fold0','washed','fold3','linen','washed'][k],U(-.05,.05),lace_target=k==3)
     marker('sheets',(6.59,1.027,1.048))
 def folded_towel(c,w,length,cl,az=0):
     with xf(c,az):
@@ -419,10 +432,22 @@ def last_landing():
     worn_art((6.345,6.571,1.544),.491,.334,'mountain',-.013,0)
     # Twin-strand wire from old extension bells follows the door trim.
     group('st_landing_extension')
+    # Round, faded insulation. Arc around the frame rather than mitring
+    # the pair at right angles.
+    mat('flex','786854',.58)
     for s in [0,1]:
-        line([(4.741,3.046+s*.006,1.845),(4.724,3.045+s*.006,1.802),(4.712,3.021+s*.006,1.728),(4.71,2.903+s*.006,1.693),(4.71,2.902+s*.006,.231),(4.729,2.902+s*.006,.189),(4.739,2.901+s*.006,.151)],.0022,'ebony',6)
+        pts=[V(p) for p in [(4.741,3.046,1.845),(4.721,3.045,1.795),(4.712,3.021,1.728),(4.709,2.901,1.693),(4.709,2.901,1.563),(4.709,2.901,1.485),(4.709,2.897,1.266),(4.709,2.901,1.02),(4.711,2.904,.798),(4.709,2.901,.451),(4.71,2.902,.231),(4.729,2.902,.189),(4.739,2.901,.151)]]
+        for _ in range(2):
+            pts=[pts[0]]+[a.lerp(b,t) for a,b in zip(pts,pts[1:]) for t in [.25,.75]]+[pts[-1]]
+        line([(x,y+s*.00333,z+.0022*s) for x,y,z in pts],.00138,'flex',9)
     for h in [1.498,1.023,.455]:
         box((4.714,2.907,h),(.011,.019,.003),'brass',.001)
+    # Polished edges over HOUSE's nineteen black cast-iron blades.
+    group('st_landing_vent_lips')
+    mat('worniron','a29278',.58,.21)
+    for i in range(19):
+        y=4.712-.1425+i*.016
+        box((5.86,y,.01111),(.155,.005,.0014),'worniron',.00053,2)
     # Fine ceiling pull loop on the sconce.
     group('st_landing_sconce')
     line([(4.724,3.763,1.823),(4.737,3.782,1.66),(4.734,3.781,1.619)],.0016,'brass',6)
@@ -488,10 +513,10 @@ def guest_bed():
         for s in [0,1]:
             line([strip(s,i/58) for i in range(59)],.004,'burl',6)
             line([strip(i/19,s) for i in range(20)],.004,'terry',6)
-            for j in range(80):
-                x,y,z=strip(j/79,s)
+            for j in range(42):
+                x,y,z=strip((j+.5+.068*sin(11*j+s))/42,s)
                 d=s*2-1
-                line([(x,y,z),(x-.001,y+d*.017,.004),(x+.008*sin(17*j),y+d*(.035+.007*sin(13*j)),.002)],.0025,'terry',5)
+                line([(x,y,z),(x-.001,y+d*.009,.005),(x+.002*sin(j),y+d*.017,.0043),(x+.009*sin(17*j),y+d*(.032+.007*sin(13*j)),.0041)],.0042,'terry',8)
 
 def cabinet_stock():
     mat('labels','ddceb0',.68,0,PAPER/'cabinet.jpg').name='up_pharmacy_thin'

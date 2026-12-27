@@ -1,4 +1,4 @@
-﻿"""Autumn heating and storage. All room placement in plan metres."""
+"""Autumn heating and storage. All room placement in plan metres."""
 maps.update({'basement':(2.16,1.12,'wash'),'concrete':(2.37,2.37,'slab')})
 palette.update({'lampblack':('301b15',.6),'shellac':('d2cdb8',.28)})
 maps.update({'lampblack':(1,1,'lampblack'),'shellac':(.67,.71,'shellac')})
@@ -154,14 +154,61 @@ def octopus(X,Y):
             bolt(g,(.002,0,.105),(1,0,0),'brass',.005)
     g.finish()
 
+palette.update({'clinker':('80513c',.82),'shard':('7d4a30',.86),'grout':('70655c',.94)})
+maps.update({m:(.37,.472,m) for m in ('clinker','shard','grout')})
+
+def rubble(g):
+    # Loose spalled face brick, strewn joint sand and a few broken headers.
+    r=random.Random(771)
+    def stone(x,y,z,w,d,h,m,angle,broken=False):
+        with g.at(frame((x,y,z),angle)):
+            w*=.5;d*=.5
+            k=r.uniform(.03,.084) if broken else r.uniform(.008,.033)
+            loop=[(-w+k,-d),(-w*.42,-d+r.uniform(0,.006)),(.16*w,-d),(.77*w,-d+.003),(w,-.78*d),(w,.89*d),(.8*w,d),(-.74*w,d),(-w,.73*d),(-w,-.49*d)]
+            uoff=r.random();voff=r.random()
+            n=len(loop)
+            rings=[]
+            for i in range(4):
+                v=[]
+                for j,(a,b) in enumerate(loop):
+                    edge=r.uniform(.001,.007) if i in (0,3) else 0
+                    zv=[.0001,h*r.uniform(.064,.23),h*(1-r.uniform(.084,.327)),h][i]
+                    edge=min(edge,.27*d,.18*w)
+                    if i==3 and j==2:edge+=min(.2*w,r.uniform(.004,.015))
+                    if m=="grout" and i>1:zv*=r.uniform(.32,1.04)
+                    v.append((a-math.copysign(edge,a),b-math.copysign(edge,b),zv))
+                rings.append(g.points(v))
+            g.face(list(range(rings[0],rings[0]+n))[::-1],m)
+            for i in range(3):
+                for j in range(n):
+                    a,b=rings[i:i+2];t=(j+1)%n
+                    mat=m if i==1 or m=='grout' else r.choice(['shard',m,'shard'])
+                    g.face([a+j,a+t,b+t,b+j],mat,[(uoff+j*.045,voff+i*.022),(uoff+j*.045+.045,voff+i*.022),(uoff+j*.045+.045,voff+i*.022+.023),(uoff+j*.045,voff+i*.022+.023)])
+            g.face(list(range(rings[3],rings[3]+n)),m)
+    for j,(x,y,w,d,a) in enumerate([(1.545,5.255,.205,.112,.11),(1.761,5.251,.203,.107,-.06),(1.632,5.252,.212,.108,-.133),(1.795,5.29,.107,.099,.42)]):
+        z=-1.532+(.067 if j>=2 else 0)
+        stone(x,y,z,w,d,.063,'clinker',a,j==3)
+        for k in range(12):
+            u=r.uniform(-w*.33,w*.33);v=r.uniform(-.034,.034)
+            stone(x+u,y+v,z+.059,r.uniform(.022,.071),r.uniform(.019,.042),r.uniform(.007,.013),'grout',r.random()*2)
+    for j in range(115):
+        a=r.uniform(1.272,2.102);b=r.uniform(5.089,5.381)
+        scale=.001+.013*r.random()**2.5
+        with g.at(frame((a,b,-1.534),r.random()*pi)):
+            s=scale*r.uniform(.44,1.37);h=scale*r.uniform(.17,.87)
+            k=g.points([(-s,-scale*.74,0),(s,-scale*.39,0),(s*.66,scale*.81,0),(-s*.74,scale,0),(-s*.63,-scale*.3,h),(.44*s,.56*scale,h*.62)])
+            mat=r.choice(['grout','grout','shard','clinker'])
+            for face in [(0,1,4),(1,2,5),(2,3,5),(3,0,4),(4,1,5),(3,4,5),(3,2,1,0)]:
+                g.face([k+i for i in face],mat)
 def preserves():
     g=Batch('st_basement_preserves')
     for j in range(4):
         for i in range(6):
             if (j,i) in [(2,0),(1,3),(0,4)]:continue
             k=(j+i//3)%6
-            x=.463+.134*i;y=1.413+rng.uniform(-.049,.002);z=-2.269+j*.358
+            x=.398+.134*i;y=1.473+rng.uniform(-.027,.002);z=-2.269+j*.358
             h=rng.uniform(.146,.224);r=rng.uniform(.046,.058);l=h-.057
+            if i==5:continue  # Preserve the random stream on the shortened shelf.
             # Dark glossy glass over fruit, air gap, raised shoulder, zinc screw rim
             g.lathe(['claret','pickles','peach','claret','claret','pickles'][k],x,y,[(z+.003,r*.8),(z+.009,r*.958),(z+l,r*.961),(z+l+.009,r*.82)],20)
             g.lathe('glass',x,y,[(z,r*.82),(z+.005,r*.97),(z+.011,r),(z+h-.05,r),(z+h-.041,r*.96),(z+h-.029,r*.798),(z+h-.012,r*.78)],24)
@@ -247,7 +294,7 @@ def bench():
 def life():
     g=Batch('st_basement_tools')
     # Storage boxes on the top tier, old newsprint tied in two directions.
-    for i,(x,y,z,w,d,h) in enumerate([(.39,1.018,-.837,.413,.46,.235),(.812,1.13,-.837,.433,.386,.244),(.811,1.13,-.593,.39,.38,.149)]):
+    for i,(x,y,z,w,d,h) in enumerate([(.319,1.351,-.837,.344,.227,.235),(.689,1.36,-.837,.342,.205,.244),(.702,1.357,-.593,.314,.211,.149)]):
         m=['green','red','trim'][i]
         g.box(m,x,y,z,x+w,y+d,z+h-.031)
         g.box(m,x-.006,y-.005,z+h-.035,x+w+.006,y+d+.005,z+h)
@@ -269,7 +316,7 @@ def life():
     g.box('zinc',.894,2.608,-1.823,.9,2.842,-1.745)
     card(g,(1536,1920,512,128),(.901,2.725,-1.784),.226,.064,'x')
     # Runner sled, ash slats and faded red shoes
-    with g.at(frame((1.566,.495,-2.44),.118,'X')):
+    with g.at(frame((2.016,.495,-2.44),.118,'X')):
         for j in range(5):
             x=(j-2)*.066
             g.box('oak',x-.028,-.014,.032,x+.028,.006,1.066,shift=(x,.3))
@@ -284,7 +331,7 @@ def life():
                 bolt(g,(x,.008,z),(0,1,0),'steel')
             bend(g,'trim',cubic((x,0,1.037),(x,.111,.42),(0,.126,.357),(0,.118,.451)),.006,7)
     g.finish()
-    collision('basement_sled',(1.335,.251,-2.45,1.812,.61,-1.283))
+    collision('basement_sled',(1.785,.251,-2.45,2.262,.61,-1.283))
     wheelchair()
 def wheelchair():
     g=Batch('st_basement_folded')
@@ -335,31 +382,31 @@ def cellar_details():
             r=rng.uniform(.0013,.0105)
             g.lathe('black',x,y,[(-2.451,r),(-2.449+r*.58,.68*r),(-2.448+r*.74,.41*r)],5,False)
     g.finish()
-    # Ragged brick reveals, parged sill, pale folded linen in the crawl.
-    g=Batch('st_basement_reveal',bevel=.0035)
+    # Crumbling brick and lime mortar in the old hatch.
+    g=Batch('st_basement_reveal',bevel=.0024)
     for h in [-1.577,-1.053]:
         for i in range(5):
             a=1.2+i*.20
-            g.box('basement' if i!=3 else 'ox',a,5.085+rng.uniform(-.021,.011),h,a+.196,5.331,h+.043)
+            g.box('clinker',a,5.085+rng.uniform(-.021,.011),h,a+.193,5.331,h+.043,shift=(i*.079,h*.337))
+        g.box('grout',1.203,5.103,h+.002,2.185,5.321,h+.039)
     for j in range(6):
         z=-1.54+.082*j
         for x in [1.176,2.174]:
-            g.box('basement',x,5.071+rng.uniform(-.015,.022),z,x+.063,5.37,z+rng.uniform(.073,.081))
-    for i in range(27):
-        x=rng.uniform(1.21,2.14)
-        with g.at(frame((x,rng.uniform(5.08,5.36),-1.533),rng.uniform(-pi,pi))):
-            g.box('ox' if i%3==0 else 'felt',-.013,-.012,0,.013,.017,rng.uniform(.008,.026))
-    for j in range(4):
-        a=-1.551+.037*j
-        g.box('felt',1.451+.013*j,5.239+rng.uniform(-.02,.03),a,1.864-.014*j,5.391,a+.038)
+            g.box('clinker',x,5.071+rng.uniform(-.015,.022),z,x+.063,5.37,z+rng.uniform(.071,.077),shift=(j*.137,x*.29))
+            g.box('grout',x+.004,5.093,z+.062,x+.06,5.362,z+.085)
+    g.finish()
+    g=Batch('st_basement_spalling')
+    rubble(g)
     g.finish()
     g=Batch('st_basement_webs')
     for j in [0,1,3,4,7,8,9,10,11]:
         yy=.354+j*.404
         for x,s in [(.252,1),(5.94,-1)]:
-            w=rng.uniform(.23,.62);h=rng.uniform(.119,.46);k=rng.randrange(4)
+            # Keep the transparent corner of each web safely above the
+            # tallest walking camera, even in the rear aisle.
+            w=rng.uniform(.23,.62);h=rng.uniform(.119,.223);k=rng.randrange(4)
             c=Vector((x,yy,-.412));u=Vector((w*s,.027,0));d=Vector((.003*s,-.023,-h))
             strip(g,'web',[c+d,c+d+u,c+u,c],((k%2)*1024,(k//2)*1024,1024,1024),s==1)
     for x,y in [(1.27,4.99),(.92,3.72),(2.59,.268),(4.49,.373),(3.77,5.083)]:
-        strip(g,'web',[(x,y,-.72),(x+.32,y,-.72),(x+.32,y,-.317),(x,y,-.317)],(0,0,1024,1024))
+        strip(g,'web',[(x,y,-.645),(x+.32,y,-.645),(x+.32,y,-.317),(x,y,-.317)],(0,0,1024,1024))
     g.finish()

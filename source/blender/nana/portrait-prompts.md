@@ -5,3 +5,10 @@ For a fictional family drama in West Virginia, make a 2 by 2 square photographic
 Built-in image_gen. Texture source.
 
 A single large portrait photo, square. For a high-resolution VFX 3-D skin texture of the invented old grandmother from the BOTTOM RIGHT reference. Ignore other quadrants. Same face, lips and expression at rest, motionless pallid, sunken half-lidded eyes looking unfocused, dry pale lips almost closed, a trace of shadow between lips. VERY IMPORTANT: move the sole distinct dark brown 4mm mole to the LEFT side OF THE PICTURE below the outer corner of the eye on the left of the image. Clear the mole on image right. Face is directly front-facing shot dead centre, upright, head not tilted or angled at all, ears equally visible both sides, eyes level. Truly flat very even diffuse neutral light from all directions on the face for texture use, cross-polarised high-resolution documentary photograph. Extremely sharp from ear to ear, wrinkles, pores, liver spots. Pure medium grey neutral backdrop, white wispy hair pulled back from forehead, ears visible, no cloth band, no jewelry, no makeup. Crop just wider than head, show crown through chin and top of ivory nightdress at neck. No borders, no montage, no text, no illustrations, no beauty retouch, no gore or distress.
+
+## cold.png
+
+Built-in image_gen. Original adult player texture source, generated for the game. Brief summary follows.
+
+Two views of an invented adult man's bare hand in flat diffuse light. Back on the left and palm on the right, fingertips pointing up, straight orthographic layout for a skin UV chart, natural fingernails, cold redness at the joints and nail beds, creased knuckles, veins, fine hairs and real pores. No jewellery, sleeves, dramatic lighting or labels. The texture is mapped to the posed hands by finger landmarks in grips.py.
+

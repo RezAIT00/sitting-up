@@ -1,0 +1,46 @@
+[
+  {
+    "out": "review/nana/hall-cotton.mp4",
+    "chapter": 2,
+    "size": "1536x960",
+    "at": "5.325,1.136,1.45",
+    "yaw": 90,
+    "pitch": -11,
+    "fov": 45,
+    "js": "const c=__game.ctx,b=c.body,n=c.nana;await b.ready;c.lights.set('hall','lamps',1);c.lights.snap();c.player.torch(false);n.setMode('scripted');n.show(true);n.place(c.P(5.315,4.345,0),-90,'stand');n.breath=.14;void 0",
+    "clip": 11.65,
+    "mbps": 22,
+    "strip": 14,
+    "act": "(()=>{const c=__game.ctx,n=c.nana,t0=c.time.now,b=c.body,w=b.update;let pass=0;function go(){n.walkTo(c.P(5.34,1.936,0),.66,{direct:true,end:'stand'})}go();b.update=dt=>{let t=c.time.now-t0;if(!pass&&t>=5.8){pass=1;c.lights.set('hall','lamps',0);c.lights.snap();c.player.torch(true);c.hands.torch(true);n.place(c.P(5.315,4.345,0),-90,'stand');go()}t-=pass*5.8;n.breath=.056+.936*Math.exp(-(((t-4.68)/.47)**2));w(dt);if(t>=5.65&&pass)b.update=w}})()",
+    "fresh": false,
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "chapter": 2,
+    "out": "review/nana/r5-player.png",
+    "size": "1800x1125",
+    "js": "const g=__game,c=g.ctx,h=c.hands;await c.body.ready;c.nana.setMode('bed');c.nana.show(true);g.teleport({\"pos\":[6.51,0.85,1.62],\"yaw\":270,\"pitch\":-5,\"fov\":58});await g.settle();c.player.torch(false);h.reset();h.torch(false);c.cloth.cover('hall',0,{instant:true});c.engine.mirror('hall').on(true);c.lights.set('hall','lamps',1);c.lights.snap();h.update(.64);return {y:h.body.root.getObjectByName('winter_coat').position.y,h:c.camera.position.y,floor:c.player.pos.y,skinned:h.body.root.getObjectByName('mourner').isSkinnedMesh}",
+    "fresh": false,
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "out": "review/nana/r5-25cm.png",
+    "chapter": 2,
+    "size": "1600x1000",
+    "at": ".824,2.35,4.058",
+    "yaw": 180,
+    "pitch": -73,
+    "fov": 54,
+    "js": "const c=__game.ctx;await c.body.ready;c.nana.setMode('bed');c.nana.show(true);c.body.face(1);c.body.eyes(.24);c.lights.set('nana','candle',1);c.lights.set('nana','lamps',.17);c.lights.snap();void 0",
+    "fresh": false,
+    "query": "engine=next&cotton=5"
+  },
+  {
+    "chapter": 2,
+    "size": "2304x1296",
+    "js": "await (await import('./src/nana/body-review.js')).gallery(__game,4)",
+    "out": "review/nana/r5-caught.png",
+    "fresh": false,
+    "query": "engine=next&cotton=5"
+  }
+]

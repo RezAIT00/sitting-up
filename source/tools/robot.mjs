@@ -7,13 +7,15 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { ROOT } from './serve.mjs';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
+if (process.argv.includes('--help') || process.argv.includes('-h')) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).join('\n')); process.exit(0); }
 const only = arg('only'), stamp = new Date().toTimeString().slice(0, 5).replace(':', ''), dir = path.join(ROOT, 'review/CHECK/robot'); fs.mkdirSync(dir, { recursive: true });
 const J = (o) => JSON.stringify(o);
 function look(list) { // several page runs in one turn
   const f = path.join(ROOT, 'tmp/check', `robot-${process.pid}-${Math.random().toString(36).slice(2, 7)}.json`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, J(list));
   // a long line only means waiting: go on with the same request until it is answered, 45 minutes at the most
   const call = (args) => new Promise((ok) => { const p = spawn(process.execPath, [path.join(ROOT, 'tools/look.mjs'), ...args], { cwd: ROOT, windowsHide: true }); let s = ''; p.stdout.on('data', (d) => (s += d)); p.stderr.on('data', (d) => process.stderr.write(d)); p.on('close', () => ok(s)); });
-  return (async () => { let s = await call(['--as', 'CHECK', '--bot', '--json', '--batch', f]); for (let n = 0; n < 5; n++) { const id = /--resume ([\w,-]+)/.exec(s)?.[1]; if (!id) break; s = await call(['--json', '--resume', id]); } fs.rmSync(f, { force: true }); try { return JSON.parse(s.slice(s.indexOf('['))); } catch { return list.map(() => ({ ok: false, error: 'look.mjs answered: ' + s.slice(0, 800) })); } })();
+  const got = [], take = (s) => { const m = /^\[\s*$/m.exec(s); if (m) try { got.push(...JSON.parse(s.slice(m.index))); } catch { /* cut off */ } };
+  return (async () => { let s = await call(['--as', 'CHECK', '--bot', '--json', '--batch', f]); take(s); for (let n = 0; n < 5; n++) { const id = /--resume ([\w,-]+)/.exec(s)?.[1]; if (!id) break; s = await call(['--json', '--resume', id]); take(s); } fs.rmSync(f, { force: true }); return got.length ? list.map((_, i) => got[i] ?? { ok: false, error: 'no answer: ' + s.slice(0, 400) }) : list.map(() => ({ ok: false, error: 'look.mjs answered: ' + s.slice(0, 800) })); })();
 }
 const job = (fn, o, name) => ({ after: `return (await import('/tools/robot/page.js')).${fn}(${J(o)})`, out: path.join(dir, `${stamp}_${name}.png`), size: arg('size', '1280x720'), afterTimeout: (o.budget ?? 60) + 40 });
 const lines = [], say = (s) => { lines.push(s); console.log(s); }; let bad = 0;

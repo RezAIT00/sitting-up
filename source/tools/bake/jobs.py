@@ -4,6 +4,8 @@ Q={'quick':dict(spp=12,dir=8,bounces=3,tex='256'),       # on the processor, no 
    'draft':dict(spp=64,dir=32,bounces=6,tex='512'),'good':dict(spp=256,dir=64,bounces=8,tex='1024'),'final':dict(spp=256,dir=128,bounces=8,tex='2048'),'test':dict(spp=48,dir=4,bounces=2,tex='256')}
 ROUGH=('quick','draft')
 SPLIT=('gold','arc','dawn','night')       # small hard patches of light: the sharp light itself (_s, no bounces, few samples) and what it gives to the room (_i, small picture, 16 times the samples) apart
+MORE={'dawn':8,'gold':4,'night':2,'mudroom:night':8,'mudroom:via_mudroom':8,'hall:night':16,'hall:gold':8,'hall:arc':8,'kitchen:night':4,'living:lamps':4}       # final: more samples for reflected daylight, white cupboards on the window wall were cloudy at dawn with 512
+def more(room,i): return MORE.get(room+':'+i,MORE.get(i,1))          # 'room:layer' goes first. python tools/bake/noise.py <room> says which layer needs it
 MAIN=('lamps','candle','night','tv','furnace','fridge')            # a draft gets directions (normal maps) only for these
 def setting(q,size):
     s=dict(Q[q.replace('test4','test')])

@@ -49,10 +49,10 @@ export function makeClock(onError) {
 }
 
 export const DEFAULTS = {
-  quality: 'high', resolution: 1, fov: 58, sensitivity: 1, invertY: false,
-  volume: 1, volumeVoice: 1, volumeEffects: 1, subtitles: true, reducedFlashing: false, reducedLoudness: false, headSway: 1,
+  quality: 'auto', qualityFound: null, resolution: 1, fov: 58, sensitivity: 1, invertY: false,
+  volume: 1, volumeVoice: 1, volumeEffects: 1, subtitles: true, reducedFlashing: false, reducedLoudness: false, headSway: 1, brightness: 0, soundCaptions: false,
   bindings: { forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-    use: ['KeyE', 'Mouse0'], run: ['ShiftLeft', 'ShiftRight'], light: ['KeyF', 'Mouse2'], card: ['Tab', 'KeyC'], phone: ['KeyT'], pause: ['Escape'], clip: ['KeyV'] },
+    use: ['KeyE', 'Mouse0'], run: ['ShiftLeft', 'ShiftRight'], light: ['KeyF', 'Mouse2'], card: ['Tab', 'KeyC'], phone: ['KeyT'], pause: ['Escape'], clip: ['F9', 'KeyV'] },
   gamepad: true, seenWarning: false, endings: { sit: false, show: false },
 };
 const STORE = 'sittingup.settings.v1';

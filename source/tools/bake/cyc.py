@@ -129,7 +129,9 @@ for f,t,d,tile,s in todo:
         if 0<d<4: tilt.inputs[0].default_value=math.sin(TH)*math.cos(2.0944*(d-1)); tilt.inputs[1].default_value=math.sin(TH)*math.sin(2.0944*(d-1)); tilt.inputs[2].default_value=math.cos(TH)
         cy.samples=Q['dir'] if d else Q['spp']; k={}
         if t['id'] in JB.SPLIT and d==0: cy.max_bounces=cy.diffuse_bounces=0; cy.samples=max(8 if SX==1 else 1,Q['spp']//(4 if t['id'] in('gold','arc') else 1))
-        if d==5: k=dict(pass_filter={'INDIRECT','DIFFUSE','GLOSSY','TRANSMISSION','COLOR','EMIT'}); cy.samples=max(1,int(Q['spp']*{4:16,2:4}.get(S//s,1)*{'draft':2,'final':.5}.get(QUAL,1)))
+        if t['id']=='night' and d==0 and QUAL=='final' and ROOM+':night' in JB.MORE: cy.samples*=8 if S<4096 else 2          # sky through a small window: every ray hits or misses, 256 are salt and pepper; without bounces it is quick
+        if t['id'] not in JB.SPLIT and d==0 and QUAL=='final' and ROOM+':'+t['id'] in JB.MORE: cy.samples=int(Q['spp']*JB.more(ROOM,t['id']))
+        if d==5: k=dict(pass_filter={'INDIRECT','DIFFUSE','GLOSSY','TRANSMISSION','COLOR','EMIT'}); cy.samples=max(1,int(Q['spp']*{4:16,2:4}.get(S//s,1)*{'draft':2,'final':.5}.get(QUAL,1)*(JB.more(ROOM,t['id'])**(1 if S//s==2 else .5) if QUAL=='final' else 1)))
         a=run(J['targets'],s,s,**k) if tile is None else run(J['targets'],s,s,tile=tile,**k)
     # the peak counts: a wedge of light through a door is small
     if d==-1 and t['id'].startswith('via_') and a[...,:3].max()*gain(t['id'])<.004: (OUT/(t['id']+'.skip')).write_text('too weak'); print('[bake]',t['id'],'too weak to see, skipped',flush=True)

@@ -4,16 +4,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { ROOT } from './serve.mjs';
+import { ROOT } from './serve.mjs'; import { cardStatus } from './look/shared.mjs';
 import { resolveCamera } from './look/views.mjs';
 
-const HERE = path.join(ROOT, 'tools/look'), Q = path.join(HERE, 'queue'), DONE = path.join(HERE, 'done');
-for (const d of [Q, DONE]) fs.mkdirSync(d, { recursive: true });
+const HERE = path.join(ROOT, 'tools/look'), Q = path.join(HERE, 'queue'), DONE = path.join(HERE, 'done'), KEPT = path.join(HERE, 'kept');
+for (const d of [Q, DONE, KEPT]) fs.mkdirSync(d, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJSON = (f, d = null) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const alive = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const FLAGS = new Set(['ui', 'freeze', 'fresh', 'keepSave', 'json', 'nowait', 'gl', 'help', 'bot']);
-const KNOWN = new Set([...FLAGS, 'as', 'room', 'from', 'to', 'near', 'dist', 'at', 'yaw', 'pitch', 'fov', 'chapter', 'layers', 'trigger', 'lead', 'wait', 'size', 'out', 'clip', 'move', 'mbps', 'page', 'query', 'js', 'after', 'act', 'loadTimeout', 'batch', 'resume', 'name', 'strip', 'spot', 'checkpoint', 'afterTimeout', 'play']);
+const KNOWN = new Set([...FLAGS, 'as', 'room', 'from', 'to', 'near', 'dist', 'at', 'yaw', 'pitch', 'fov', 'chapter', 'layers', 'trigger', 'lead', 'wait', 'size', 'out', 'clip', 'move', 'mbps', 'page', 'query', 'js', 'after', 'act', 'loadTimeout', 'batch', 'resume', 'name', 'strip', 'spot', 'checkpoint', 'afterTimeout', 'play', 'first']);
 
 function parse(argv) { const o = {}; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (!a.startsWith('--')) throw new Error(`I don't understand "${a}"`); let [k, v] = a.slice(2).split(/=(.*)/s); k = k.replace(/-(\w)/g, (_, c) => c.toUpperCase()); if (!KNOWN.has(k)) throw new Error(`unknown option --${k}. See tools/README.md`); o[k] = v ?? (FLAGS.has(k) ? true : argv[++i]); if (o[k] === undefined) throw new Error(`--${k} needs a value`); } return o; }
 
@@ -29,8 +29,8 @@ function request(o, i) {
   let layers = null; if (o.layers) { layers = typeof o.layers === 'object' ? o.layers : Object.fromEntries(o.layers.split(',').map((s) => { const [k, v] = s.split('='); return [k.trim(), v == null ? 1 : +v]; })); }
   const label = o.name ?? [cam?.room ?? path.basename(page).replace(/\W+/g, '-'), o.from && String(o.from).replace(/\W+/g, '-'), o.near && 'near-' + String(o.near).replace(/\W+/g, '-'), o.to && 'to-' + String(o.to).replace(/\W+/g, '-'), o.spot, o.chapter != null && 'ch' + o.chapter, o.trigger].filter(Boolean).join('_');
   const stamp = new Date().toTimeString().slice(0, 8).replaceAll(':', ''); const out = path.resolve(ROOT, o.out ?? `review/${who}/${stamp}${i ? '-' + i : ''}_${label}.${kind === 'clip' ? 'mp4' : 'png'}`);
-  if (!out.toLowerCase().startsWith(ROOT.toLowerCase() + path.sep)) throw new Error('--out must stay inside D:/demos/sitting-up');
-  return { id: `${Date.now()}-${process.pid}-${i}`, who, created: Date.now(), kind, page, size, cam, move, chapter: o.chapter ?? null, checkpoint: o.checkpoint ?? null, spot: o.spot ?? null, layers, trigger: o.trigger ?? null, lead: +(o.lead ?? (kind === 'clip' ? 1 : 0)), wait: +(o.wait ?? 0), freeze: !!o.freeze, fresh: !!o.fresh, keepSave: !!o.keepSave, ui: !!o.ui, bot: !!o.bot, afterTimeout: o.afterTimeout ? +o.afterTimeout : null, js: o.js ?? null, after: o.after ?? null, play: o.play ?? null, act: o.act ?? null, seconds: kind === 'clip' ? Math.min(60, +o.clip) : 0, mbps: +(o.mbps ?? 14), loadTimeout: +(o.loadTimeout ?? 45), strip: +(o.strip ?? 12), out };
+  if (!out.toLowerCase().startsWith(ROOT.toLowerCase() + path.sep)) throw new Error('--out must stay inside the project folder');
+  return { id: `${Date.now()}-${process.pid}-${i}`, who, created: Date.now(), kind, page, size, cam, move, chapter: o.chapter ?? null, checkpoint: o.checkpoint ?? null, spot: o.spot ?? null, layers, trigger: o.trigger ?? null, lead: +(o.lead ?? (kind === 'clip' ? 1 : 0)), wait: +(o.wait ?? 0), freeze: !!o.freeze, fresh: !!o.fresh, keepSave: !!o.keepSave, ui: !!o.ui, bot: !!o.bot, afterTimeout: o.afterTimeout ? +o.afterTimeout : null, js: o.js ?? null, after: o.after ?? null, first: who === 'CHECK' && !!o.first, play: o.play ?? null, act: o.act ?? null, seconds: kind === 'clip' ? Math.min(60, +o.clip) : 0, mbps: +(o.mbps ?? 14), loadTimeout: +(o.loadTimeout ?? 45), strip: +(o.strip ?? 12), out };
 }
 
 // ---- keep one browser turn alive while requests wait
@@ -41,7 +41,7 @@ function ensureServer() {
     if (alive(readJSON(S)?.pid)) return;
     const lanes = readJSON(path.join(ROOT, 'tools/lanes.json')); if (!lanes?.look) throw new Error('tools/lanes.json has no "look" lane'); const max = Math.min(+lanes.maxTurnMinutes || 3, 10);
     const lg = path.join(HERE, 'server.log'); try { if (fs.statSync(lg).size > 2e6) fs.rmSync(lg); } catch {} const fd = fs.openSync(lg, 'a');
-    const p = spawn(process.execPath, ['D:/demos/sitting-up/tools/card.mjs', '--name', lanes.look, '--max-minutes', String(max), '--', 'node', path.join(HERE, 'worker.mjs').replaceAll('\\', '/'), '--budget', String(Math.round(max * 60 - 30))], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd], windowsHide: true });
+    const p = spawn(process.execPath, [path.join(ROOT, 'tools/card.mjs'), '--name', lanes.look, '--max-minutes', String(max), '--', 'node', path.join(HERE, 'worker.mjs').replaceAll('\\', '/'), '--budget', String(Math.round(max * 60 - 30))], { cwd: ROOT, detached: true, stdio: ['ignore', fd, fd], windowsHide: true });
     p.unref(); fs.closeSync(fd); fs.writeFileSync(S, JSON.stringify({ pid: p.pid, lane: lanes.look, started: Date.now() }));
   } finally { try { fs.rmdirSync(L); } catch {} }
 }
@@ -49,7 +49,7 @@ function queueLine(ids) {
   const mine = Math.min(...ids.map((i) => +i.split('-')[0])), before = fs.readdirSync(Q).filter((f) => f.endsWith('.json') && +f.split('-')[0] < mine).length, w = readJSON(path.join(HERE, 'worker.json'));
   if (w && alive(w.pid)) return `browser is working (${w.now}), ${before} request(s) before yours`;
   const bk = Object.entries(readJSON(path.join(HERE, 'broken.json'), {}) ?? {}).find(([p]) => ids.some((i) => readJSON(path.join(Q, i + '.json'))?.page?.split('?')[0] === p)); if (bk) return `${bk[0]} CAN'T BE DRAWN since ${new Date(bk[1].at).toTimeString().slice(0, 5)} (${bk[1].error.slice(0, 260)}). Your request waits and runs as soon as a file under game/ changes`;
-  const st = spawnSync(process.execPath, ['D:/demos/_gpu/turn.mjs', '--status'], { encoding: 'utf8', windowsHide: true }).stdout ?? ''; const run = st.split('\n').filter((l) => /RUN/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim().slice(0, 70)).join(' | '), paused = /PAUSED.*/.exec(st)?.[0]; return `waiting for our turn on the graphics card${paused ? ' (' + paused + ')' : ''}; running now: ${run || 'nothing'}; ${before} request(s) before yours`;
+  const st = cardStatus(); const run = st.split('\n').filter((l) => /RUN/.test(l)).map((l) => l.replace(/\s+/g, ' ').trim().slice(0, 70)).join(' | '), paused = /PAUSED.*/.exec(st)?.[0]; return `waiting for our turn on the graphics card${paused ? ' (' + paused + ')' : ''}; running now: ${run || 'nothing'}; ${before} request(s) before yours`;
 }
 
 function strip(r, a) { // clips: a sheet of frames and the loudness over time, so that you can judge without playing it
@@ -68,10 +68,13 @@ function report(r, a) {
   if (a.ms) lines.push(`  time    waited ${(a.waitedMs / 1000).toFixed(1)} s, ${a.reused ? 'page was open' : a.loadMs ? `page loaded in ${(a.loadMs / 1000).toFixed(1)} s` : 'page did not load'}, picture ${(a.ms / 1000).toFixed(1)} s`); console.log(lines.join('\n'));
 }
 
+// a collected answer stays for three hours, so it can be fetched a second time with --resume
+function keep(id, r, a) { try { fs.writeFileSync(path.join(KEPT, id + '.json'), JSON.stringify({ r, a })); for (const n of fs.readdirSync(KEPT)) { const g = path.join(KEPT, n); if (Date.now() - fs.statSync(g).mtimeMs > 3 * 3600e3) fs.rmSync(g, { force: true }); } } catch {} }
+
 async function main() {
   const o = parse(process.argv.slice(2)); if (o.help || process.argv.length < 3) { console.log(fs.readFileSync(path.join(ROOT, 'tools/README.md'), 'utf8')); return 0; }
   let reqs;
-  if (o.resume) { reqs = String(o.resume).split(',').map((id) => readJSON(path.join(HERE, 'asked', id + '.json')) ?? (() => { throw new Error(`no request ${id}`); })()); }
+  if (o.resume) { reqs = String(o.resume).split(',').map((id) => readJSON(path.join(HERE, 'asked', id + '.json')) ?? readJSON(path.join(KEPT, id + '.json'))?.r ?? (() => { throw new Error(`no request ${id}`); })()); }
   else {
     const list = o.batch ? readJSON(path.resolve(o.batch)) ?? (() => { throw new Error(`cannot read the batch file ${o.batch}`); })() : [{}]; const base = { ...o }; delete base.batch; reqs = list.map((b, i) => { for (const k of Object.keys(b)) if (!KNOWN.has(k)) throw new Error(`unknown key "${k}" in batch entry ${i}`); return request({ ...base, ...b }, i); });
     fs.mkdirSync(path.join(HERE, 'asked'), { recursive: true }); for (const r of reqs) { fs.writeFileSync(path.join(HERE, 'asked', r.id + '.json'), JSON.stringify(r)); fs.writeFileSync(path.join(Q, r.id + '.tmp'), JSON.stringify(r)); fs.renameSync(path.join(Q, r.id + '.tmp'), path.join(Q, r.id + '.json')); }
@@ -79,11 +82,11 @@ async function main() {
   const ids = reqs.map((r) => r.id); if (o.nowait) { ensureServer(); console.log('asked. Fetch with: node tools/look.mjs --resume ' + ids.join(',')); return 0; }
   const open = new Map(reqs.map((r) => [r.id, r])); let said = Date.now() - 8000, bad = 0; const t0 = Date.now(), all = [];
   while (open.size) {
-    for (const [id, r] of open) { const f = path.join(DONE, id + '.json'), a = readJSON(f); if (!a) continue; if (a.ok && r.kind === 'clip') strip(r, a); open.delete(id); if (!a.ok) bad++; if (o.json) all.push(a); else report(r, a); try { fs.rmSync(f); fs.rmSync(path.join(HERE, 'asked', id + '.json')); } catch {} }
+    for (const [id, r] of open) { const f = path.join(DONE, id + '.json'), a = readJSON(f) ?? (o.resume ? readJSON(path.join(KEPT, id + '.json'))?.a : null); if (!a) continue; if (a.ok && r.kind === 'clip') strip(r, a); open.delete(id); if (!a.ok) bad++; if (o.json) all.push(a); else report(r, a); keep(id, r, a); for (const g of [f, path.join(HERE, 'asked', id + '.json')]) fs.rmSync(g, { force: true }); }
     if (!open.size) break; ensureServer();
     const we = readJSON(path.join(HERE, 'worker-error.json')); if (we && we.at > t0) { console.log(`[look] the browser could not start: ${we.error}. Trying again.`); fs.rmSync(path.join(HERE, 'worker-error.json'), { force: true }); await sleep(3000); }
     if (Date.now() - said > 20000) { said = Date.now(); console.error(`[look] ${Math.round((Date.now() - t0) / 1000)} s: ${queueLine([...open.keys()])}`); }
-    if (Date.now() - t0 > 9.4 * 60000) { console.log(`[look] NOT DONE YET after 9 minutes. The request stays in the queue. Go on waiting with:  node tools/look.mjs --resume ${[...open.keys()].join(',')}`); return 4; }
+    if (Date.now() - t0 > 9.4 * 60000) { console.log(`[look] NOT DONE YET after 9 minutes. The request stays in the queue. Go on waiting with:  node tools/look.mjs --resume ${[...open.keys()].join(',')}`); if (o.json && all.length) console.log(JSON.stringify(all, null, 1)); return 4; }
     await sleep(250);
   }
   if (o.json) console.log(JSON.stringify(all, null, 1)); return bad ? 1 : 0;

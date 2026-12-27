@@ -33,6 +33,7 @@ if room=='nana' and os.environ.get('UP_EMPTY')!='1' and (ROOT/'game/assets/nana/
     buf=gzip.decompress((ROOT/'game/assets/nana/bed.bin').read_bytes())
     w,h,count,version=struct.unpack_from('<4H',buf,0)
     frame=np.frombuffer(buf,dtype='<i2',offset=8,count=4*w*h).reshape(4,h*w)[:3].astype('float64')/20000
+    if os.environ.get('UP_REST'):frame=np.load(ROOT/('tmp/up/draft.npy' if os.environ.get('UP_REST')=='draft' else 'blender/up/bed_rest.npy')).reshape(-1,3).T
     v=[(1.37+z,2.35+y,3.57+up) for y,up,z in frame.T]
     faces=[(a,a+w,a+w+1,a+1) for j in range(h-1) for i in range(w-1) for a in [j*w+i]]
     data=bpy.data.meshes.new('rest');data.from_pydata(v,[],faces);data.update()
@@ -41,17 +42,12 @@ if room=='nana' and os.environ.get('UP_EMPTY')!='1' and (ROOT/'game/assets/nana/
     data.polygons.foreach_set('use_smooth',[True]*len(faces))
     data.materials.append(bpy.data.materials.get('up_linen_thin'))
     ob=bpy.data.objects.new('rest',data);sc.collection.objects.link(ob)
-    from mathutils import Euler
-    footbuf=(ROOT/'game/assets/nana/feet.bin').read_bytes()
-    ptr=0
+    sys.path.insert(0,str(ROOT/'blender/up'))
+    from ankles4 import ankles
     skin=bpy.data.materials.new('Feet');skin.use_nodes=True
     skin.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.45,.311,.273,1)
-    for side in [-1,1]:
-        nv,ni=struct.unpack_from('<II',footbuf,ptr);ptr+=8
-        pts=np.frombuffer(footbuf,dtype='<f4',count=nv*3,offset=ptr).reshape(nv,3);ptr+=nv*12
-        tri=np.frombuffer(footbuf,dtype='<u2',count=ni,offset=ptr).reshape(-1,3);ptr+=ni*2+nv*2
-        rot=Euler((-math.pi/2,0,-side*.17),'XYZ').to_matrix()
-        vv=[(1.37+.821+z,2.35+side*.079+x,3.57+.064+y) for x,y,z in (rot@V(p) for p in pts)]
+    for pts,tri in ankles():
+        vv=[(1.37+z,2.35+x,3.57+y) for x,y,z in pts]
         data=bpy.data.meshes.new('foot')
         data.from_pydata(vv,[],tri.tolist());data.update();data.polygons.foreach_set('use_smooth',[True]*len(tri))
         data.materials.append(skin);ob=bpy.data.objects.new('foot',data);sc.collection.objects.link(ob)
@@ -92,6 +88,11 @@ if room=='nana':
     lamp('side',(.02,4.25,4.504),(.42,.66,1),2.85,look=(3.1,4.25,3.612),sx=.68,sy=1.31)
     lamp('candle',(.565,3.111,3.948),(1,.44,.18),.075 if 'wick' in shots else 2.1,.014)
     if 'wick' in shots:lamp('diffuse bounce',(.694,3.226,4.195),(1,.55,.27),1.53,.121)
+    if os.environ.get('UP_REST'):
+        if os.environ.get('UP_RAKE'):lamp('light carried',(.858,3.07,4.089),(1,.742,.51),3.21,.096)
+        else:lamp('light carried',(1.508,3.196,4.431),(1,.79,.611),4.7,.169)
+    if 'quiltpost' in shots:lamp('light carried',(3.18,3.138,3.91),(1,.724,.467),3.25,.113)
+    if 'bedknob' in shots:lamp('light carried',(1.128,3.405,3.613),(1,.706,.493),.58,.06)
     if 'glass' in shots:lamp('light carried',(.747,3.32,3.877),(1,.69,.49),.34,.051)
     lamp('doorway',(5.18,2.54,4.64),(1,.598,.29),3,.17)
     if 'collar' in shots:lamp('collar torch',(2.639,3.9,4.639),(1,.72,.52),.59,.082)
@@ -121,7 +122,21 @@ camdata=bpy.data.cameras.new('Eye')
 cam=bpy.data.objects.new('Eye',camdata);sc.collection.objects.link(cam);sc.camera=cam
 camdata.clip_start=.006;camdata.clip_end=35
 views={
+ 'profile4':((1.193,2.759,4.054),(.733,2.333,3.791),54),
+ 'fingers4':((1.476,2.504,4.264),(1.285,2.33,3.837),61),
+ 'door4':((4.3,2.35,4.57),(1.304,2.306,3.804),56),
+ 'rd1':((.985,2.427,4.134),(.744,2.347,3.806),59),
+ 'rd2':((1.611,2.561,4.193),(1.264,2.327,3.824),57),
+ 'rd3':((2.182,3.575,4.475),(1.216,2.342,3.704),70),
+ 'restwide':((3.595,3.294,4.539),(.891,2.334,3.664),66),
+ 'restnose':((.902,2.589,4.055),(.734,2.35,3.809),58),
+ 'restbelly':((1.689,2.817,4.17),(1.198,2.38,3.811),62),
+ 'restbed':((1.67,3.78,4.763),(1.134,2.3,3.754),72),
+ 'restfeet':((2.565,2.662,4.09),(2.027,2.339,3.607),66),
+ 'restside':((1.333,3.027,3.975),(.82,2.35,3.806),52),
  'emptychair':((1.65,3.45,4.15),(1,1.6,3.6),80.78),
+ 'corners':((3.68,2.358,3.973),(2.25,2.15,3.469),76),
+ 'quiltpost':((2.796,3.071,3.592),(2.322,2.89,3.392),67),
  'door':((4.45,2.54,4.57),(.696,2.32,3.875),71),
  'whole':((3.651,3.794,4.422),(.82,2.199,3.921),74),
  'linen':((1.041,3.065,3.977),(.76,2.507,3.689),57),
@@ -130,6 +145,11 @@ views={
  'wide':((3.811,4.163,4.57),(.82,2.107,3.756),75),
  'window':((3.553,.888,4.57),(1.089,2.933,3.883),78),
  'detail':((1.071,3.615,4.023),(.578,3.203,3.711),59),
+ 'newcopper':((.827,3.291,3.868),(.71,3.239,3.608),17),
+ 'newglass':((.687,3.015,3.752),(.436,3.107,3.655),38),
+ 'newwax':((.796,3.244,3.964),(.565,3.111,3.807),39),
+ 'bedknob':((1.15,3.227,3.487),(.838,3.235,3.483),63),
+ 'pillowedge':((.85,2.50,3.914),(.63,2.375,3.678),66),
  'wheat':((.788,3.251,3.792),(.71,3.239,3.608),19),
  'glass':((.697,3.015,3.744),(.436,3.107,3.655),43),
  'wick':((.761,3.225,4.113),(.565,3.111,3.906),48),
@@ -160,7 +180,13 @@ views={
  'landing':((5.512,6.277,4.57),(5.532,2.664,4.081),74),
  'press':((5.237,.974,4.47),(5.093,.709,4.372),70),
  'sheets':((6.018,1.217,4.142),(6.364,1.031,4.023),67),
+ 'sachet':((5.357,.994,4.516),(5.475,.602,4.408),60),
+ 'press3':((5.295,1.363,4.562),(5.323,.466,4.27),85),
  'closet':((5.231,2.184,4.571),(5.478,.433,4.257),77),
+ 'teeth':((5.157,8.105,4.037),(4.882,8.245,3.848),49),
+ 'bristles':((5.077,8.479,4.239),(4.814,8.55,4.028),49),
+ 'stockings':((6.358,6.852,3.834),(6.53,7.186,3.445),77),
+ 'oxide':((5.181,7.917,4.009),(4.875,7.999,3.722),54),
  'bath':((5.258,6.801,4.573),(5.488,8.443,4.177),82),
  'cabinet':((5.609,8.384,4.531),(4.745,7.963,4.334),78),
  'basin':((5.892,7.623,4.496),(4.817,8.099,4.115),73),

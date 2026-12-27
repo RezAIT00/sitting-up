@@ -4,5 +4,5 @@ https://github.com/facebookresearch/MHR
 Licensed under the Apache License, Version 2.0. See MHR-LICENSE.txt.
 
 Changes for SITTING UP include posed collision shapes, changes to the
-surface topology of the feet and toes, fitted hand geometry, and
-animation. Meta does not endorse this project.
+surface topology of the feet and toes, fitted hand geometry, the
+player’s clothed and re-rigged full body, fitted grips, and animation. Meta does not endorse this project.

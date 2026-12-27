@@ -61,6 +61,32 @@ for r,clock,axis in [('hall','grandfather','-y'),('kitchen','kitchen','y'),('liv
         child('dy_recliner','dy_recliner_blanket');child('dy_recliner','dy_recliner_seat')
         assert mat_names(names['la_tv_1'])=={'tv_screen'}
         for i in range(1,6):assert 'dy_angel'+str(i) in names
+    if '--second' in sys.argv:
+        materials={m['name'] for m in g['materials']}
+        needed={'hall':{'down_leather'}, 'kitchen':{'down_tinfoil'},
+                'living':{'down_embers','down_cinder','down_lime','down_fireclay','down_net_cut'}}[r]
+        assert not (needed-materials),needed-materials
+        if r=='hall':
+            # LIGHT merges the zip and case into st_hall at export.
+            p=g['meshes'][names['st_hall']['mesh']]['primitives']
+            assert sum(g['accessors'][q['indices']]['count'] for q in p if g['materials'][q['material']]['name']=='down_leather') >= 3*5000
+    if '--round3' in sys.argv and r!='hall':
+        materials={m['name'] for m in g['materials']}
+        if r=='kitchen':
+            assert 'down_notes_thin' in mat_names(names['dy_fridge_door'])
+            assert 'down_elbow' in mat_names(names['dy_chair_1'])
+            required={'down_film_plastic','down_bag_plastic','down_notes_thin','down_petals_thin','down_splash_decal'}
+        else:
+            required={'down_notes_thin','down_plastic','down_cling_decal','down_yarn','down_tartan_thin','down_arm_decal'}
+            assert 'down_tartan_thin' in mat_names(names['dy_recliner_seat'])
+            pos(names['co_footstool'],3.56,3.875,.159)
+            assert 'ac_phone' not in names and 'ac_machine' not in names
+            for file in ['sofa_sit','sofa_rise','sofa_brush_1']:
+                assert (root/'game/assets/sound'/(file+'.ogg')).read_bytes().startswith(b'OggS')
+            if '--new' not in sys.argv:
+                live=json.loads((root/'game/assets/rooms/index.json').read_text(encoding='utf-8-sig'))
+                assert 'tv' in live[r]['layers']
+        assert not (required-materials),required-materials
     assert all(m.get('name') not in ('down_honey','down_cream','down_yellow','down_walnut') for m in g['materials']), (r,'missing atlas update')
     # Visible geometry only, before culling, reflections and shadow passes.
     # The room GLB also includes HOUSE's walls and moving windows and doors.

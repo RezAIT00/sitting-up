@@ -38,7 +38,7 @@ def mat(k,color='ffffff',rough=.48,metal=0,source='',scale=1,alpha=1,em=0):
         bs.inputs['Emission Color'].default_value=linear(color)
         bs.inputs['Emission Strength'].default_value=em
     if not source and (MAPS/(k+'_col.jpg')).exists():source=k;scales[k]=.149
-    if k in ('walnut','burl','linen','paint','velvet','quilt','terry','waffle','runner','dress','wool','enamel','china','brass'):m['macro']=str(MAPS/'patina_col.png')
+    if k in ('walnut','burl','shellac','linen','paint','velvet','quilt','terry','waffle','runner','dress','wool','enamel','china','brass'):m['macro']=str(MAPS/'patina_col.png')
     if source:
         for q,(suffix,slot) in enumerate([('col','Base Color'),('nor','Normal'),('rough','Roughness'),('metal','Metallic')]):
             path=source if isinstance(source,Path) and not q else MAPS/f'{source}_{suffix}.jpg' if isinstance(source,str) else None
@@ -207,6 +207,9 @@ def commit():
             layer.uv.foreach_set('vector',macro)
         obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
         obj.location=p+EZ*Z
+        # The lightmap would otherwise span a whole tooth or a rivulet of wax
+        # in a single texel, losing the candle's return on the rounded edge.
+        if name in ('st_nana_water','st_nana_candlestick','dy_candle_nana','dy_penny_1','dy_penny_2','st_landing_vent_lips','st_landing_extension'):obj['lm_density']=4
         if name=='dy_cabinet_bath':obj['open']=-105;obj['axis']='z';obj['kind']='hinge'
         if name in ('dy_sheets_pile','dy_penny_1','dy_penny_2','dy_vigil_chair','ac_vigil_chair'):obj['wanders']=1
         if name.startswith('co_'):obj.hide_render=True;obj.display_type='WIRE'
@@ -299,9 +302,9 @@ def landing():
         oval((0,0,0),(.105,.04,.178),'brass')
         line([(0,-.15*(1-cos(t*pi/20))*.5,-.095*sin(t*pi/20)) for t in range(21)],.009,'brass',10)
         lathe((0,-.15,-.03),[(0,.014),(.034,.025),(.039,.067),(.05,.062),(.055,.041),(.065,.034)],'brass')
-        lathe((0,-.15,.038),[(0,.04),(.01,.058),(.022,.068),(.06,.079),(.102,.069),(.129,.054),(.14,.06),(.147,.064),(.15,.062)],'shade',24)
+        lathe((0,-.15,.038),[(0,.04),(.01,.058),(.022,.068),(.038,.0755),(.047,.0779),(.058,.0788),(.071,.0781),(.084,.076),(.102,.069),(.122,.057),(.126,.0549),(.129,.054),(.133,.0548),(.14,.06),(.143,.063),(.147,.064),(.15,.062),(.15,.0607),(.149,.0595)],'shade',72)
         group('la_lamps_1',(0,-.15,.181))
-        oval((0,-.15,.181),(.052,.052,.084),'tube')
+        oval((0,-.15,.181),(.052,.052,.084),'tube',n=44)
 def closet():
     group('st_linen_press')
     for h in [.14,.54,.94,1.34,1.74,2.14]:
@@ -413,7 +416,7 @@ def bath():
                 line([(-.0027,0,.0111),(.0027,0,.0111)],.0006,'ink',6)
             else:
                 line([(.00425*cos(.76+t*.25),.00445*sin(.76+t*.25),.0111) for t in range(20)],.0006,'ink',6)
-    lathe((4.868,8.237,.85),[(0,0),(0,.032),(.004,.035),(.087,.039),(.089,.036),(.006,.028),(.006,0)],'mint')
+    last_bath()
     group('st_bath_tank')
     box((4.833,9.053,.554),(.195,.463,.44),'china',.038,5)
     box((4.833,9.053,.784),(.21,.479,.032),'china',.015,4)
@@ -443,10 +446,15 @@ def table(w,d,h,m='walnut'):
         box((s*(w/2-.053),0,h-.116),(.035,d-.084,.126),m,.003)
         box((0,s*(d/2-.051),h-.116),(w-.089,.035,.126),m,.003)
 def drawer(x,y,z,w,d,h,m='burl'):
+    if room=='nana' and m=='burl':m='shellac'
     box((x,y,z),(w,d,h),m,.004)
     box((x,y-d/2-.003,z),(w-.04,.009,h-.031),m,.004)
     for s in ([-1,1] if w>.5 else [0]):
         a=x+w*.32*s
+        if room=='nana':
+            # Turned base, beaded surround, neck and a low dome where fingers polish the brass.
+            lathe((a,y-d/2-.006,z),[(0,.015),(.002,.017),(.003,.017),(.004,.0167),(.0046,.0159),(.0046,.0147),(.0054,.0143),(.0055,.0138),(.0051,.0131),(.0055,.011),(.0067,.009),(.009,.007),(.012,.006),(.0163,.0062),(.018,.0074),(.020,.0109),(.022,.014),(.0238,.0154),(.026,.016),(.028,.0158),(.0302,.015),(.032,.0139),(.034,.0117),(.0354,.0092),(.0363,.006),(.0368,.003),(.037,0)],'brass',48,rot=(pi/2,0,0))
+            continue
         lathe((a,y-d/2-.005,z),[(0,.015),(.006,.016),(.009,.008),(.017,.006),(.02,.012),(.024,.016),(.03,.015),(.036,.008),(.037,0)],'brass',18,rot=(pi/2,0,0))
 def sewing():
     work_fabrics()
@@ -516,7 +524,7 @@ def sewing():
         for i in range(5):
             x=-.356+.087*i
             lathe((x,.207+U(-.04,.04),.761),[(0,0),(0,.023),(.009,.022),(.011,.018),(.056,.017),(.058,.022),(.064,.022),(.064,0)],['rose','bone','mint','velvet','dress'][i])
-    jam_jars();pieces();press_board();parcels()
+    jam_jars();pieces();press_board();parcels();sewing_wall()
     group('dy_dressform',(3.15,5.57,0))
     with xf((3.15,5.57,0),.309):
         lathe((0,0,0),[(0,0),(0,.163),(.004,.179),(.013,.182),(.022,.178),(.027,.146),(.037,.141),(.048,.085),(.063,.067),(.065,.041)],'walnut',38)
@@ -536,19 +544,22 @@ def sewing():
     mirror('cheval',MIR['cheval']['pos'],.5,1.45,-pi/4,frame='dy_cheval')
 def pillow(cx,cy,hole=True):
     def cover(u,v,s=1):
-        a=2*u-1;b=2*v-1
+        # Cluster seam samples at the shoulder of the pillow. Keep the centre
+        # of the head indentation and mattress contact unchanged.
+        a=.62*(2*u-1)-.38*cos(pi*u);b=.62*(2*v-1)-.38*cos(pi*v)
         x=a*.265*(1-.061*b*b);y=b*.365*(1-.039*a*a)
         x+=.005*sin(b*4+a*7)*abs(a); y+=.004*sin(a*6+b*3)*abs(b)
         fullness=max(0,(1-a*a)*(1-b*b))**.405
         dent=.084*exp(-((x+.02)**2/.017+(y)**2/.020)) if hole else .004
-        folds=.0042*sin(39*a+19*b+sin(7*b))+.003*cos(27*b-8*a)+.002*sin(69*b-12*a)
+        folds=.0032*sin(23*a+13*b+sin(7*b))+.0021*cos(21*b-8*a)+.0013*sin(38*b-12*a)
+        folds+=.0023*sin(32*b+4*a+sin(8*b))*abs(a)**4+.0019*cos(17*a+4*b)*abs(b)**3
         z=.062+(.095*fullness-dent*fullness if s==1 else -.063*fullness)+folds*(1-.8*fullness)+.014*a*b
         return x,y,z
     with xf((cx,cy,.62),-.012 if hole else .053):
-        for s in [1,-1]:surface('washed',lambda u,v:cover(u,v,s),52 if s==1 else 21,61 if s==1 else 24,(.783,1.1),s==-1)
+        for s in [1,-1]:surface('washed',lambda u,v:cover(u,v,s),100 if s==1 else 40,128 if s==1 else 50,(.783,1.1),s==-1)
         for side in (0,1):
-            line([cover(side,i/60) for i in range(61)],.0027,'lace')
-            line([cover(i/48,side) for i in range(49)],.0027,'lace')
+            line([cover(side,i/128) for i in range(129)],.0024,'washed',9)
+            line([cover(i/100,side) for i in range(101)],.0024,'washed',9)
 def bed():
     group('ac_bed',(.72,2.35,.695))
     for side in [-1,1]:
@@ -767,9 +778,15 @@ def curtains():
                     k=tau*u*(5 if west else 9)+.63*sin(v*3.7+u*8.3+s)+.37*sin(14*u-4*v)
                     return (s*(w*.5-w*.342*u*(1-.35*sin(.9*pi*(1-v))**2))+.012*sin(v*7+u*13),.023*sin(k)+.015*cos(.5*k+v*5)+.013*sin(17*u+3*v)+.038*(1-v),(.632 if not west else .239)+(2.17-(.632 if not west else .239))*v+.015*(1-v)*sin(18*u+s))
                 surface('lace',lace,112,31,(w*2.69,6),s<0)
-                for v in [0,.1,.971,1]:
-                    line([lace(i/112,v) for i in range(113)],.003,'linen',6)
+                # A flat turned facing remains translucent across the scallops.
+                for v in (0,.978):
+                    def facing(u,t):
+                        x,y,z=lace(u,v+.018*t)
+                        return x,y+.0012,z
+                    surface('washed',facing,112,2,(w*2.69,.11),s<0)
+                    line([facing(i/112,.8) for i in range(113)],.0008,'washed',5)
 def nana():
+    mat('shellac','764529',.35,0,'shellac',.79)
     mat('washed','d9d4be',.78,0,'washed',.635).name='up_washed_thin'
     mat('quilt','9b6154',.84,0,'patchwork',1.68).name='up_counterpane_thin'
     bed();chair();bedside();wardrobe();bedroom_history();vanity();curtains();personal()
@@ -784,6 +801,8 @@ def nana():
 exec(compile((DIR/'lived.py').read_text(encoding='utf8'),str(DIR/'lived.py'),'exec'))
 exec(compile((DIR/'round2.py').read_text(encoding='utf8'),str(DIR/'round2.py'),'exec'))
 exec(compile((DIR/'workroom.py').read_text(encoding='utf8'),str(DIR/'workroom.py'),'exec'))
+exec(compile((DIR/'press.py').read_text(encoding='utf8'),str(DIR/'press.py'),'exec'))
+exec(compile((DIR/'bath3.py').read_text(encoding='utf8'),str(DIR/'bath3.py'),'exec'))
 def run(room_id):
     global geom,mats,scales,room
     bpy.ops.wm.read_factory_settings(use_empty=True)

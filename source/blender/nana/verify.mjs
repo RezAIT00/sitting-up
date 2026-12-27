@@ -4,6 +4,7 @@ import {init} from '../../game/src/nana/body.js';
 import {init as cloth} from '../../game/src/nana/body_cloth.js';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 T.TextureLoader.prototype.loadAsync=async function(url){assert((await readFile(new URL(url))).length>0);return new T.Texture()};
 globalThis.document={};
 globalThis.fetch=async url=>new Response(await readFile(new URL(url)),{status:200});
@@ -40,7 +41,9 @@ assert(Math.min(...edge)>.19&&Math.max(...edge)>.236);
 assert(delta(foot,position('foot_L'))>.02);
 b.play('stand',{fade:0});assert.equal(delta(foot,position('foot_L')),0);
 b.breathe(0);const lip=position('percale').slice();b.breathe(1);
-console.log('mouth excursion mm',delta(lip,position('percale'))*1000);assert(delta(lip,position('percale'))>.025);
+// At full inhalation the cloth travels about 20 mm. More exposes the lip contour.
+const draw=delta(lip,position('percale'));
+console.log('mouth excursion mm',draw*1000);assert(draw>.019&&draw<.022);
 for(const clip of ['walk','stairs','rush']){
   b.play(clip,{fade:0});b.setPhase(clip,0);
   const v=position('percale').slice();b.setPhase(clip,.999999);assert(delta(v,position('percale'))<.0001);
@@ -61,7 +64,11 @@ assert.equal(b.state,'lie');
 assert(Math.abs(other.root.position.y-3.57)<1e-5);
 assert(other.points[0].y>b.points[0].y+.5);
 assert(!other.root.getObjectByName('opal_head'));
-other.dispose();assert.equal(scene.children.length,1);
+other.dispose();
+assert.equal(scene.children.length,2);
+assert(scene.children.includes(b.root));
+const standby=scene.getObjectByName('opal_standby');
+assert(standby&&!standby.visible&&standby.getObjectByName('opal_head'));
 b.play('stand',{fade:0});b.set({turn:.45,breath:.7});const hold=position('percale').slice();
 b.play('walk',{fade:.4});assert(delta(hold,position('percale'))<.00001);
 b.update(.44);assert(delta(hold,position('percale'))>.02);
@@ -128,7 +135,21 @@ const fabric=scene.getObjectByName('opal_cabinet');
 bathroom.cover('bath',1);
 const field=fabric.geometry.attributes.position,rest=field.array.slice();
 bathroom.pressPose('bath',{press:1,mouth:.96});
-assert(delta(field.array,rest)>.21);
+// UP's fitted pressure bake can vary in depth. Verify the whole blended
+// shape at native precision, including the moving lips, against that bake.
+const raw=await readFile('game/assets/nana/pressure.bin'),bin=raw[0]===31?gunzipSync(raw):raw;
+const size=field.count;
+assert.equal(bin.readUInt16LE(0)*bin.readUInt16LE(2),size);
+assert.equal(bin.readUInt16LE(4),5);
+let travel=0,opening=0;
+for(let i=0;i<size;i++)for(let j=0;j<3;j++){
+  const x=bin.readInt16LE(6+2*((4+j)*size+i))/24000,y=bin.readInt16LE(6+2*((8+j)*size+i))/24000;
+  const actual=field.array[i*3+j]-rest[i*3+j];
+  assert(Math.abs(actual-(.04*x+.96*y))<1e-6);
+  travel=Math.max(travel,Math.abs(actual));opening=Math.max(opening,Math.abs(y-x));
+}
+assert(travel>.15&&opening>.005);
+console.log('Bath cloth excursion and opening, mm',Math.round(1000*travel),Math.round(1000*opening));
 assert(fabric.geometry.attributes.normal.array.every(Number.isFinite));
 const strike=bathroom.facePress('bath');
 for(let i=0;i<115;i++)bathroom.update(1/60);

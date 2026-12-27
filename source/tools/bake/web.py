@@ -100,7 +100,7 @@ if TRY and post:                                 # SIT_TRY=1: beside the game as
     os.replace(WORK/'game.glb',OUT/FN); line.update(files={k:{a:z(f) for a,f in q.items()} for k,q in post['files'].items()},probes={**post['probes'],'file':z(post['probes']['file'])},v=str(int(time.time()))); (OUT/f'zt_{ROOM}.json').write_text(json.dumps(line)); log('trial copy zt_'+ROOM); sys.exit()
 if post:                                         # light and geometry change in the same moment
     for f in [f for q in post['files'].values() for f in q.values()]+[post['probes']['file']]:
-        if (WORK/'out'/f).exists(): os.replace(WORK/'out'/f,OUT/f)
+        if (WORK/'out'/f).exists(): os.replace(WORK/'out'/f,OUT/f); os.utime(OUT/f)      # both got into the game in this moment (checkrooms.mjs compares the times)
 os.replace(WORK/'game.glb',OUT/FN)
 fs=[OUT/FN]+[TEX/f for f in set(texs)]+([OUT/f for q in post['files'].values() for k,f in q.items() if k in('bch','dirbch')] if post else []); line['bytes']=sum(f.stat().st_size for f in fs); line['v']=hashlib.sha1(b''.join(f.name.encode()+str(f.stat().st_mtime_ns).encode() for f in fs)).hexdigest()[:8]
 big=[f.name for f in fs if f.stat().st_size>24e6]

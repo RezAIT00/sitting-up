@@ -25,10 +25,7 @@ export class LightField {
       shared.uRb.value[k * 2].set(r.min.x, r.min.y, r.min.z, 0); shared.uRb.value[k * 2 + 1].set(r.max.x, r.max.y, r.max.z, 0); shared.uRc.value[k].set(r.cap.x, r.cap.y, r.cap.z, r.lampRef ?? 0);
     }
     shared.uPA.value.set(1 / W, 1 / H);
-    const data = new Float32Array(W * H * MAXL * 4);
-    for (const r of rooms) { if (!r.data) continue; const [nx, ny, nz] = r.n; let s = 0;
-      for (let l = 0; l < r.layers.length; l++) for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let f = 0; f < 6; f++, s += 3) {
-        const o = ((l * H + r.at.y + z * ny + y) * W + r.at.x + f * nx + x) * 4; data[o] = r.data[s]; data[o + 1] = r.data[s + 1]; data[o + 2] = r.data[s + 2]; data[o + 3] = 1; } }
+    const data = this.data = new Float32Array(W * H * MAXL * 4); for (const r of rooms) this.write(r, H);
     this.baked?.dispose(); const t = this.baked = new THREE.DataArrayTexture(data, W, H, MAXL); t.format = THREE.RGBAFormat; t.type = THREE.FloatType; t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
     const quads = (list) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 2, 1, 3]);
       g.setAttribute('aq', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((i) => [i.x, i.y, i.w, i.h])), 4)); g.setAttribute('ar', new THREE.InstancedBufferAttribute(new Float32Array(list.map((i) => i.r.index)), 1)); g.instanceCount = list.length; return g; };
@@ -48,19 +45,19 @@ export class LightField {
         vec3 E=vec3(0.); for(int l=0;l<MAXL;l++){ float w=uW[vR*MAXL+l]; if(w>0.) E+=w*texelFetch(tBaked,ivec3(ivec2(gl_FragCoord.xy),l),0).rgb; }
         vec3 B=vec3(0.), room=vec3(0.);
         if(uOn>0.) for(int i=0;i<CELLS;i++) for(int j=0;j<CELLS;j++){
-          vec2 u=(vec2(i,j)+.5)/float(CELLS), s=(u*2.-1.)*uTK.x; float m=dot(s,s); if(m>uTK.x*uTK.x) continue;
+          vec2 u=(vec2(i,j)+.5)/float(CELLS), s=(u*2.-1.)*1.; float m=dot(s,s); if(m>1.*1.) continue;
           vec4 a=textureLod(tR0,u,3.); if(a.r+a.g+a.b<=1e-5) continue;
           vec4 g=texelFetch(tR1,ivec2(u*128.),0); if(g.w<=0.) continue; int sr=int(texelFetch(tR0,ivec2(u*128.),0).a+.5);
           float c=uConn[vR*NR+sr]; if(c<=0.) continue;
           float iv=inversesqrt(1.+m); room+=a.rgb*iv*iv*iv*(sr==vR?1.:c*.15); vec3 ray=(uTD+uTX*s.x+uTY*s.y)*iv, X=uTP+ray*g.w, v=X+g.xyz*.03-P; float r2=dot(v,v), r=sqrt(r2); v/=r;
           float co=max(dot(-v,g.xyz),0.), ci=max(dot(v,d),0.); if(co*ci<=0.) continue;
-          float dw=4.*uTK.x*uTK.x/float(CELLS*CELLS)*iv*iv*iv, A=dw*g.w*g.w/max(dot(-ray,g.xyz),.15);
+          float dw=4.*1.*1./float(CELLS*CELLS)*iv*iv*iv, A=dw*g.w*g.w/max(dot(-ray,g.xyz),.15);
           float dv=texelFetch(tVis, ivec2(uVA[vR])+ivec2(x,z*n.y+y)*${VIS}+ivec2(min(octE(v)*${VIS}.,vec2(${VIS - 0.01}))),0).r; float vis=smoothstep(dv*1.2+.35,dv*1.1+.12,r);
           B+=a.rgb*dw*co*ci/(r2+A/PI+.04)*vis*c;
         }
         B*=uTC*1.3/(PI*PI);
         vec3 sz=(uRg[vR*3+2].xyz-1.)/uRg[vR*3+1].xyz+.28; float area=2.*(sz.x*sz.y+sz.y*sz.z+sz.z*sz.x);      // second and later bounces: spread evenly over the room, walls give back about half
-        B+=uTC*room*(4.*uTK.x*uTK.x/float(CELLS*CELLS))/(PI*area)*1.1;
+        B+=uTC*room*(4.*1.*1./float(CELLS*CELLS))/(PI*area)*1.1;
         B=mix(texelFetch(tPrev,ivec2(gl_FragCoord.xy),0).rgb,B,uBlend);
         oB=vec4(B,1.); oA=vec4(E+B,1.);
       }` });
@@ -69,6 +66,21 @@ export class LightField {
     this.scene ??= new THREE.Scene(); this.mesh ??= (() => { const m = new THREE.Mesh(this.geo, this.mat); m.frustumCulled = false; this.scene.add(m); return m; })(); this.mesh.geometry = this.geo;
     this.visReady = false; this.H = H; this.VH = VH; this.warm = 0;
   }
+  // Probes inside a mattress or a cupboard are black and darken everything that lies on it: they get the light of their neighbours in the open. solid: boxes of the furniture
+  heal(r, solid) {
+    if (!r.data || !solid?.length || r.healed === r.data) return 0; r.healed = r.data; const [nx, ny, nz] = r.n, N = nx * ny * nz, d = r.data, L = Math.min(r.layers.length, Math.floor(d.length / (N * 18))), s = gridStep(r), bad = new Uint8Array(N), at = (l, i) => (l * N + i) * 18, sum = (l, i) => { let t = 0; for (let k = 0, o = at(l, i); k < 18; k++) t += d[o + k]; return t; }; let n = 0;
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx; x++) { const X = r.gmin.x + x * s.x, Y = r.gmin.y + y * s.y, Z = r.gmin.z + z * s.z, i = (z * ny + y) * nx + x; if (!solid.some((b) => X > b.min.x && X < b.max.x && Z > b.min.z && Z < b.max.z && Y < b.max.y + 0.02 && Y > b.max.y - 0.45 && b.max.x - b.min.x > 0.5 && b.max.z - b.min.z > 0.5)) continue; let q = 0, m = 0; for (let l = 0; l < L; l++) { const a = sum(l, i + nx); if (a > 1e-7) { q += Math.min(1, sum(l, i) / a); m++; } } if (m && q / m < 0.5) { bad[i] = 1; n++; } }
+    for (let left = n, go = 0; left && go < 6; go++) { const now = []; for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (z * ny + y) * nx + x; if (bad[i] !== 1) continue; const from = []; if (x > 0 && !bad[i - 1]) from.push([i - 1, 1]); if (x < nx - 1 && !bad[i + 1]) from.push([i + 1, 1]); if (y < ny - 1 && !bad[i + nx]) from.push([i + nx, 3]); if (z > 0 && !bad[i - nx * ny]) from.push([i - nx * ny, 1]); if (z < nz - 1 && !bad[i + nx * ny]) from.push([i + nx * ny, 1]); if (!from.length) continue; const W = from.reduce((a, b) => a + b[1], 0); for (let l = 0; l < L; l++) for (let k = 0; k < 18; k++) d[at(l, i) + k] = from.reduce((a, [j, w]) => a + d[at(l, j) + k] * w, 0) / W; now.push(i); } for (const i of now) bad[i] = 0; left -= now.length; if (!now.length) break; }
+    return n;
+  }
+  // one room's light into the atlas
+  write(r, H) {
+    const data = this.data, [nx, ny, nz] = r.n; r.laid = [...r.n, ...r.gmin.toArray(), ...r.gmax.toArray()].join(); if (!r.data) return; let s = 0;
+    for (let l = 0; l < MAXL; l++) for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let f = 0; f < 6; f++, s += 3) {
+      const o = ((l * H + r.at.y + z * ny + y) * W + r.at.x + f * nx + x) * 4; if (l < r.layers.length) { data[o] = r.data[s] || 0; data[o + 1] = r.data[s + 1] || 0; data[o + 2] = r.data[s + 2] || 0; } else data[o] = data[o + 1] = data[o + 2] = 0; data[o + 3] = 1; }
+  }
+  // a room has brought its own light. If its grid is the one the layout was made for, nothing else has to change (true when index.json was read at the start)
+  refresh(r) { if (r.laid !== [...r.n, ...r.gmin.toArray(), ...r.gmax.toArray()].join()) return false; this.write(r, this.H); this.baked.needsUpdate = true; this.shared.uRc.value[r.index].w = r.lampRef ?? 0; return true; }
   // distance from every probe to the nearest wall in every direction. boxes: plan space {x0,y0,z0,x1,y1,z1}
   buildVisibility(boxes) {
     const n = boxes.length, d = new Float32Array(Math.max(1, n) * 8);

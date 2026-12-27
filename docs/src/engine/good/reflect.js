@@ -17,16 +17,24 @@ export class Reflections {
           float d=c*c*(a*a-1.)+1., pdf=a*a/(PI*d*d)*.25, lod=clamp(.5*log2(6.*65536./(4.*PI*float(K)*pdf+1e-4))+.5,0.,7.); s+=min(textureLod(tC,L,lod).rgb,vec3(200.))*nl; w+=nl; }
         o=vec4(s/max(w,1e-4),1.); }`, { tC: { value: this.cube.texture }, uR: { value: 0 }, uS: { value: 1 }, uO: { value: new THREE.Vector2() } });
     this.mix = fsMaterial(`precision highp sampler2DArray; out vec4 o; uniform sampler2DArray tS; uniform float uW[${MAXL}]; uniform int uN; void main(){ vec3 c=vec3(0.); for(int i=0;i<${MAXL};i++) if(i<uN && uW[i]>0.) c+=uW[i]*texelFetch(tS,ivec3(ivec2(gl_FragCoord.xy),i),0).rgb; o=vec4(c,1.); }`, { tS: { value: null }, uW: { value: new Float32Array(MAXL) }, uN: { value: 0 } });
-    this.queue = [];
+    this.queue = []; this.job = null;
   }
   ask(room) { for (const r of room ? [room] : this.rooms) { this.queue = this.queue.filter((q) => q.r !== r); r.layers.forEach((l, i) => { if (!r.lm?.late?.has(i)) this.queue.push({ r, l, i }); }); } }
   // draw(cubeCamera) renders the scene with only this layer burning
+  // one bite of work: one side of the cube (6 bites), then the blur steps (2 bites). A whole capture in one frame was 3700 draw calls, a visible hitch
+  get busy() { return !!this.job || this.queue.length > 0; }
   step(draw) {
-    const q = this.queue.shift(); if (!q) return false; const { r, i } = q;
-    if (!r.refl || r.refl.depth !== r.layers.length) { r.refl?.dispose(); r.refl = new THREE.WebGLArrayRenderTarget(REFL.w, REFL.h, r.layers.length, this.opts); }
-    this.cam.position.copy(r.cap); this.cam.updateMatrixWorld(true); draw(q, this.cam);
-    const u = this.blur.uniforms, rt = r.refl; for (let k = 0; k < 6; k++) { const s = REFL.size[k]; u.uR.value = REFL.rough[k]; u.uS.value = s; u.uO.value.set(REFL.x[k], REFL.y[k]); rt.scissorTest = true; rt.scissor.set(REFL.x[k] - 4, REFL.y[k] - 4, s + 8, s + 8); run(this.renderer, this.blur, rt, i); }
-    rt.scissorTest = false; r.reflKey = ''; return true;
+    const j = this.job ??= this.next(); if (!j) return false; const { r, i } = j.q, rt = r.refl, parts = j.parts ??= this.parts?.() ?? 1, sides = 6 * parts;      // while somebody plays one side of the cube is drawn in several frames
+    if (rt !== j.rt || r.layers[i] !== j.q.l) { this.job = null; return true; }      // the room was changed meanwhile, it stands in the queue again
+    const R = this.renderer, t = this.cube.texture; if (this.cam.coordinateSystem !== R.coordinateSystem) { this.cam.coordinateSystem = R.coordinateSystem; this.cam.updateCoordinateSystem(); }
+    if (j.n < sides) { this.cam.position.copy(r.cap); this.cam.updateMatrixWorld(true); const g = t.generateMipmaps, side = Math.floor(j.n / parts); t.generateMipmaps = j.n === sides - 1; draw(j.q, this.cam.children[side], this.cube, side, j.n % parts, parts); t.generateMipmaps = g; j.n++; return true; }
+    const u = this.blur.uniforms, a = j.n === sides ? 0 : 2, b = j.n === sides ? 2 : 6; rt.scissorTest = true;
+    for (let k = a; k < b; k++) { const s = REFL.size[k]; u.uR.value = REFL.rough[k]; u.uS.value = s; u.uO.value.set(REFL.x[k], REFL.y[k]); rt.scissor.set(REFL.x[k] - 4, REFL.y[k] - 4, s + 8, s + 8); run(R, this.blur, rt, i); }
+    rt.scissorTest = false; if (++j.n > sides + 1) { r.reflKey = ''; this.job = null; } return true;
+  }
+  next() {
+    if (!this.queue.length) return null; let b = 0; if (this.near) for (let k = 1; k < this.queue.length; k++) if (this.near(this.queue[k].r) < this.near(this.queue[b].r)) b = k;      // the room the player stands in first
+    const [q] = this.queue.splice(b, 1), { r } = q; if (!r.refl || r.refl.depth !== r.layers.length) { r.refl?.dispose(); r.refl = new THREE.WebGLArrayRenderTarget(REFL.w, REFL.h, r.layers.length, this.opts); } return { q, n: 0, rt: r.refl };
   }
   update() {
     for (const r of this.rooms) { if (!r.refl) continue; const key = r.weights.join(); if (key === r.reflKey) continue; r.reflKey = key; const u = this.mix.uniforms; u.tS.value = r.refl.texture; u.uW.value.set(r.weights); u.uN.value = r.layers.length; run(this.renderer, this.mix, this.live, r.index); }

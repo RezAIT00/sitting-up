@@ -3,7 +3,7 @@
 @font-face{font-family:Aileron;font-weight:300;src:url(../../assets/ui/aileron-300.woff2) format('woff2')}
 @font-face{font-family:Aileron;font-weight:400;src:url(../../assets/ui/aileron-400.woff2) format('woff2')}
 @font-face{font-family:Aileron;font-weight:600;src:url(../../assets/ui/aileron-600.woff2) format('woff2')}
-#ui{--u:max(1.852vh,13px);--ink:#eadfca;--dim:rgba(234,223,202,.56);--faint:rgba(234,223,202,.26);position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;color:var(--ink);font:400 calc(var(--u)*1.3)/1.4 Medio,Georgia,serif;letter-spacing:.012em;-webkit-text-stroke:.022em currentColor;user-select:none;-webkit-user-select:none;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}
+#ui{--u:max(1.852vh,13px);--ink:#eadfca;--dim:rgba(234,223,202,.56);--faint:rgba(234,223,202,.4);position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;color:var(--ink);font:400 calc(var(--u)*1.3)/1.4 Medio,Georgia,serif;letter-spacing:.012em;-webkit-text-stroke:.022em currentColor;user-select:none;-webkit-user-select:none;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}
 #ui *{box-sizing:border-box}
 #ui>div{position:absolute}
 #ui .full{inset:0}
@@ -18,9 +18,10 @@
 #ui .dot circle{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 #ui .dot span{position:absolute;left:0;top:calc(var(--u)*1.35);transform:translateX(-50%);white-space:nowrap;font-size:calc(var(--u)*1.12);text-shadow:0 0 .5em rgba(0,0,0,.9),0 0 .12em rgba(0,0,0,.7)}
 /* subtitles and hints */
-#ui .sub{left:50%;bottom:9.5vh;transform:translateX(-50%);width:min(34em,88vw);text-align:center;font-size:calc(var(--u)*1.42);line-height:1.36;text-wrap:balance;-webkit-text-stroke:.03em currentColor;text-shadow:0 0 .16em #000,0 0 .5em rgba(0,0,0,.95),0 0 1.1em rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
+#ui .sub{left:50%;bottom:11.6vh;transform:translateX(-50%);width:min(34em,88vw);text-align:center;font-size:calc(var(--u)*1.42);line-height:1.36;text-wrap:balance;-webkit-text-stroke:.03em currentColor;text-shadow:0 0 .16em #000,0 0 .5em rgba(0,0,0,.95),0 0 1.1em rgba(0,0,0,.7);opacity:0;transition:opacity .25s}
 #ui .sub.on{opacity:1}
 #ui .sub b{font-weight:400;color:#c9b48c;margin-right:.55em}
+#ui .sub.cap{bottom:20.3vh;font-size:calc(var(--u)*1.22);color:rgba(234,223,202,.86)}
 #ui .hint{left:5.2vw;bottom:6.4vh;font-size:calc(var(--u)*1.16);color:var(--dim);text-shadow:0 0 .5em rgba(0,0,0,.95),0 0 .14em rgba(0,0,0,.8);opacity:0;transition:opacity .9s}
 #ui .hint.on{opacity:1}
 #ui .hint em{font-style:normal;color:var(--ink)}
@@ -33,6 +34,8 @@
 #ui .load p span.on{opacity:.9}
 #ui .load svg{position:absolute;left:50%;bottom:11vh;width:calc(var(--u)*2.7);height:calc(var(--u)*2.7);margin-left:calc(var(--u)*-1.35);overflow:visible}
 #ui .load svg *{fill:none;stroke:var(--ink);stroke-linecap:round}
+#ui .grab{background:rgba(5,4,3,.55);transition:opacity .2s,visibility 0s .2s;cursor:pointer}
+#ui .grab p{position:absolute;left:50%;bottom:9.4vh;transform:translateX(-50%);margin:0;font-size:calc(var(--u)*1.42);color:var(--ink);text-shadow:0 0 .16em #000,0 0 .6em rgba(0,0,0,.9)}
 #ui .warn .c{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(31em,86vw)}
 #ui .warn h2{-webkit-text-stroke:0;font-weight:400;font-size:calc(var(--u)*2.7);line-height:1.22;margin:0 0 1.05em;letter-spacing:0}
 #ui .warn p{margin:0 0 .9em;color:var(--dim);font-size:calc(var(--u)*1.22);line-height:1.5;max-width:29em}
@@ -49,6 +52,9 @@
 #ui .menu .shade{position:absolute;inset:0;background:radial-gradient(120% 130% at 0% 62%,rgba(4,3,2,.74) 0%,rgba(4,3,2,.5) 34%,rgba(4,3,2,.12) 62%,rgba(4,3,2,0) 78%)}
 #ui .menu.paused .shade{background:rgba(5,4,3,.7)}
 #ui .menu.solid .shade{background:rgba(5,4,3,.8)}
+#ui .menu.clear .shade{background:linear-gradient(90deg,rgba(4,3,2,.62) 0%,rgba(4,3,2,.3) 30%,rgba(4,3,2,0) 46%)}
+#ui .menu.clear .set{width:min(calc(var(--u)*24),60vw)}
+#ui .set .say{margin:0 0 1.5em;max-width:20em;color:var(--dim);line-height:1.45;font-size:calc(var(--u)*1.24)}
 #ui .title{position:absolute;left:8.6vw;top:23vh;margin:0;font-weight:400;font-size:calc(var(--u)*6.4);line-height:.95;letter-spacing:-.012em;-webkit-text-stroke:0;white-space:nowrap}
 #ui .pennies{position:absolute;left:8.9vw;top:calc(23vh + var(--u)*7.6);display:flex;gap:calc(var(--u)*.55)}
 #ui .pennies svg{width:calc(var(--u)*1.15);height:calc(var(--u)*1.15)}

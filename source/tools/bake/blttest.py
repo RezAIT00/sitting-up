@@ -2,7 +2,7 @@
 import sys,zlib,struct,subprocess,time,numpy as np,bch,blt
 from pathlib import Path
 from scipy import ndimage as ndi
-R=Path('D:/demos/sitting-up'); T=R/'blender/light/work/tmp/blt'; r=sys.argv[1]; ql=sys.argv[2] if len(sys.argv)>2 else 'draft'; G=R/'game/assets/rooms'; bf=np.load(R/f'blender/light/work/{r}/b_{ql}/_bf.npy'); ok=np.flipud((bf[...,3]>.5)&(bf[...,0]<=.3)); LUM=np.array([.2126,.7152,.0722])
+R=Path(__file__).resolve().parents[2]; T=R/'blender/light/work/tmp/blt'; r=sys.argv[1]; ql=sys.argv[2] if len(sys.argv)>2 else 'draft'; G=R/'game/assets/rooms'; bf=np.load(R/f'blender/light/work/{r}/b_{ql}/_bf.npy'); ok=np.flipud((bf[...,3]>.5)&(bf[...,0]<=.3)); LUM=np.array([.2126,.7152,.0722])
 def rd(f): b=f.read_bytes(); m,fm,w,h,n,sc=struct.unpack('<4s4If',b[:24]); return np.frombuffer(zlib.decompress(b[32:]),'u1')[:w*h].reshape(-1,16),w,h,len(b)
 def dec7(b,w,h):
     a=np.frombuffer(b.tobytes(),np.uint64).reshape(-1,2); lo,hi=a[:,0],a[:,1]

@@ -152,3 +152,8 @@ for i in range(14):
         assert obj=='st_hall_walnut' and pt.z>z+.005,(i,x,pt,obj)
         count+=1
 print('PASS 42 nosing covers.')
+
+webs=s.objects['st_basement_webs']
+bottom=min((webs.matrix_world@v.co).z for v in webs.data.vertices)
+assert bottom>=-.646,('web below joists',bottom)
+print('PASS basement cobweb bottom',round(bottom,4))

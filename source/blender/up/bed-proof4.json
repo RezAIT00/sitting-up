@@ -1,0 +1,9 @@
+[
+  {
+    "room": "nana",
+    "from": "door",
+    "size": "1600x900",
+    "query": "new=1",
+    "out": "review/UP/bed-after.png"
+  }
+]

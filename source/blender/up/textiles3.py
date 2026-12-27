@@ -37,7 +37,7 @@ def tag(name,lines,holly=False):
 def tissue(name,no,part):
     n=1024
     im=Image.new('L',(n,n),0);p=ImageDraw.Draw(im)
-    font=lambda s:ImageFont.truetype('C:/Windows/Fonts/times.ttf',s)
+    font=lambda s:ImageFont.truetype('times.ttf',s)
     p.rectangle([13,12,1011,1013],outline=210,width=2)
     for i in range(40):
         for x in [36,983]:p.line([x,24*i+41,x,24*i+54],180,2)
@@ -89,6 +89,17 @@ def calico():
     fiber=ph('rough_linen','Diffuse',n);fiber=(fiber-fiber.mean())/fiber.std()
     write('calico',gaussian_filter(np.asarray(im,F),(.78,.78,0))+T(fiber*8+4*N(n,n)+4*N(n,25)))
     norm('calico',fiber,.15)
+    weave=ph('knitted_fleece','Diffuse',512)
+    weave=(weave-weave.mean())/weave.std()
+    write('tomato',col((153,43,33))+T(weave*8+N(512,21)*4+N(512,512)*3))
+    norm('tomato',weave,.246)
+    loops=ph('terry_cloth','Diffuse',512)
+    loops=(loops-loops.mean())/loops.std()
+    Y,X=np.mgrid[:512,:512].astype(F)
+    for i,c in enumerate([(152,131,101),(159,98,76),(101,128,119)]):
+        band=C((np.cos((X-69+18*i)/5)-.1)*2)*C((37-abs(X-69+18*i))/4)
+        write('towel'+str(i),col(c)+T(loops*13+N(512,10)*4+N(512,512)*4+band*46))
+        norm('towel'+str(i),loops,.211)
     crepe=ph('crepe_georgette','Diffuse',n)
     crepe=(crepe-crepe.mean())/crepe.std()
     Y,X=np.mgrid[:n,:n].astype(F)

@@ -1,0 +1,34 @@
+[
+ {
+  "at": "5.786,1.28,1.294",
+  "to": "4.983,1.888,.691",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/next_coat.png",
+  "query": "new=1&engine=next"
+ },
+ {
+  "at": "4.357,3.591,1.594",
+  "to": "2.372,2.156,.923",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/next_living.png",
+  "query": "new=1&engine=next"
+ },
+ {
+  "at": "2.437,2.126,1.009",
+  "to": "2.264,1.416,.548",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/next_sofa.png",
+  "query": "new=1&engine=next"
+ },
+ {
+  "at": "4.017,5.892,1.597",
+  "to": "2.089,8.482,1.081",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/next_door.png",
+  "query": "new=1&engine=next"
+ }
+]

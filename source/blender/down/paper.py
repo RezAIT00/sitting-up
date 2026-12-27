@@ -1,10 +1,10 @@
-﻿"""Original dial-pad legends, printed calendar and crossword in the downstairs atlas."""
+"""Original dial-pad legends, printed calendar and crossword in the downstairs atlas."""
 from PIL import Image,ImageDraw,ImageFont
 from pathlib import Path
 from math import *
 import random
 here=Path(__file__).resolve().parent
-def font(size,face='georgia'):return ImageFont.truetype('C:/Windows/Fonts/'+face+'.ttf',size)
+def font(size,face='georgia'):return ImageFont.truetype(face+'.ttf',size)
 atlas=Image.new('RGB',(1024,1024),(226,218,188))
 pen=ImageDraw.Draw(atlas)
 ink='#37352c';red='#813c34'

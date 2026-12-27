@@ -19,7 +19,7 @@ for year in (1941,1958):
         if face==0:
             digits=Image.new('L',(n,n),0)
             d=ImageDraw.Draw(digits)
-            font=ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf",36)
+            font=ImageFont.truetype("arialbd.ttf",36)
             d.text((411,331),str(year),fill=238,font=font,anchor='mm',stroke_width=0)
             depth=np.maximum(depth,np.asarray(digits,F)/255)
         depth[r>.962]=0
@@ -55,6 +55,9 @@ for year in (1941,1958):
         # Thumb-polished ridges are warm exposed copper. Leave the deep patina intact.
         polish=C(.99*bright+.4*rim+.16*crest)*(.85+.15*C(1-tarnish))
         colour+=T(polish)*col((52,44,32))+T(crest)*col((6,5,4))
+        # Age the copper by field, not by reflection alone. A worn coin
+        # viewed straight on in the candlelight still has a diffuse return.
+        colour+=col((49,32,21))+T(rim)*col((18,14,9))
         colour=(1-T(verdigris))*colour+T(verdigris)*col((84,133,102))
         rough=124+26*tarnish+12*surface+13*grain-62*bright-27*cut+26*crust
         bump=gaussian_filter(h,.54)*3.04-.15*cut-.119*pit+.029*grain+.12*surface

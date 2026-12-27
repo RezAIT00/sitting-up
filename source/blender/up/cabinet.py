@@ -24,9 +24,9 @@ for i,(word,ink) in enumerate(zip(names,inks)):
         d.line((0,54,512,54),ink,5)
         d.line((0,201,512,201),ink,3)
     family=['georgiab.ttf','georgiai.ttf','ARIALNB.TTF','timesbd.ttf','arialbd.ttf'][i%5]
-    font=ImageFont.truetype('C:/Windows/Fonts/'+family,54)
+    font=ImageFont.truetype(family,54)
     scale=min(1,240/font.getlength(word))
-    font=ImageFont.truetype('C:/Windows/Fonts/'+family,round(54*scale))
+    font=ImageFont.truetype(family,round(54*scale))
     d.text((256,129),word,fill=paper if i%3==2 else ink,font=font,anchor='mm')
     for k in range(2):
         x=46+418*k

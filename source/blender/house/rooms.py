@@ -1,40 +1,4 @@
-﻿"""Side rooms & snow environment. Executed in build.py's namespace."""
-def outside():
-    reset()
-    g=Batch('st_outside_ice')
-    # Snow pulled back from the cellar sash, shallow light well.
-    for a,b,c,d in rectangles(-48,48,-45,45,[(0,7.2,0,10.2),(-.6,0,2.02,3.10),(9.2,15,-45,45)]):
-        g.box('snow',a,c,-1.0,b,d,-.29)
-    g.box('snow',-.6,2.02,-1.,.001,3.1,-.655)
-    g.box('concrete',9.2,-45,-.66,15,45,-.352)
-    g.finish()
-    g=Batch('st_outside_porch',bevel=.002)
-    g.box('hem',.42,-1.9,-.28,6.91,0,-.09)
-    for i in range(18):g.box('hem',.41,-1.926+.107*i,-.09,6.92,-1.821+.107*i,-.049)
-    for i in (.55,3.4,6.77):
-        g.box('cream',i-.08,-1.77,-.05,i+.08,-1.61,2.49)
-        g.box('cream',i-.14,-1.83,-.05,i+.14,-1.55,.64)
-    for x,X in [(.57,3.4),(3.4,4.66),(6.13,6.77)]:
-        for z in (.08,.82):g.box('cream',x,-1.73,z,X,-1.65,z+.071)
-        for i in range(int((X-x)/.125)):g.box('cream',x+.045+.125*i,-1.708,.151,x+.089+.125*i,-1.672,.82)
-    g.box('cream',.35,-2,2.49,7,0,2.65)
-    g.box('snow',.31,-2.03,2.65,7.03,0,2.77)
-    g.box('hem',4.62,-2.24,-.31,6.19,-1.9,-.173)
-    g.box('snow',4.60,-2.24,-.173,6.21,-1.935,-.156)
-    g.box('hem',5.12,10.2,-.29,6.55,10.96,-.063)
-    g.finish()
-    g=Batch('st_outside_streetlamp')
-    g.rod('hem',(8.88,2.75,-.31),(8.88,2.75,6.8),.135,16,.089)
-    g.rod('steel',(8.88,2.75,5.1),(10.47,2.75,5.71),.045)
-    g.rod('steel',(10.47,2.75,5.71),(11.,2.75,5.71),.035)
-    g.lathe('iron',11,2.75,[(5.53,.28),(5.60,.275),(5.68,.18),(5.74,.095)],24)
-    g.lathe('obscure',11,2.75,[(5.44,.085),(5.468,.201),(5.53,.265)],24)
-    g.finish()
-    if not draft:
-        yard()
-        siding()
-    save('outside')
-
+"""Side rooms and the house exterior cladding. Executed in build.py's namespace."""
 def collision(name,bounds):
     g=Batch('co_'+name);g.box('black',*bounds);g.finish()
 def bulb(name,x,y,z,ceiling,shade=False):
@@ -159,11 +123,11 @@ def storage():
     g.finish()
     collision('basement_freezer',(.25,1.64,-2.45,.94,2.93,-1.53))
     g=Batch('st_basement_shelves',bevel=.0024)
-    for x in [.38,1.192]:
-        for y in [1.041,1.477]:g.box('hem',x,y,-2.45,x+.046,y+.048,-.572)
-    for j in range(5):g.box('hem',.345,.996,-2.304+j*.358,1.28,1.541,-2.269+j*.358,grain='x',shift=(j*.2,j*.67))
+    for x in [.315,.991]:
+        for y in [1.343,1.538]:g.box('hem',x,y,-2.45,x+.046,y+.048,-.572)
+    for j in range(5):g.box('hem',.298,1.334,-2.304+j*.358,1.05,1.597,-2.269+j*.358,grain='x',shift=(j*.2,j*.67))
     g.finish()
-    collision('basement_shelves',(.34,.99,-2.45,1.28,1.54,-.57))
+    collision('basement_shelves',(.296,1.332,-2.45,1.05,1.599,-.57))
     if not draft:preserves()
     # Cracked silver, one quad with the specified normal and local folding frame
     center=Vector((.55,.80,-1.65))
@@ -216,12 +180,23 @@ def boots(g,x,y,turn,m):
         for i in range(9):
             w=.065*sqrt(1-((i-4)*.212)**2)
             g.box('black',-w,-.121+i*.029,-.0001,w,-.107+i*.029,.008)
-        # Woven finger loop and buckled gaiter
-        bend(g,'rail',cubic((.0,.144,.283),(.003,.171,.391),(.014,.099,.37),(.019,.138,.299)),.005,8)
-        a=-.014 if y in (7.271,8.116) else .014
-        g.box('rail',a-.03,-.013,.237,a+.029,-.004,.258)
-        for z in [.237,.258]:g.rod('brass',(a-.018,-.016,z),(a+.009,-.016,z),.0022,7)
-        for X in [a-.018,a+.009]:g.rod('brass',(X,-.016,.237),(X,-.016,.258),.0022,7)
+        # Folded pull and continuous, overlapping vulcanised band.
+        bend(g,'galosh',cubic((.0,.144,.283),(.003,.171,.391),(.014,.099,.37),(.019,.138,.299)),.005,8)
+        sign=-1 if y in (7.271,8.116) else 1
+        def strap(u,t):
+            a=(u*2.32-.12)*pi-pi*.5+sign*.29
+            z=.239+.021*t+.002*sin(a*2+sign)
+            extra=.0022*cos(a*6)+(.004 if u<.14 else 0)
+            return (.003+(.066+.0028*t+extra)*cos(a),.071+(.076+.002*t+extra)*sin(a),z)
+        clothgrid(g,'galosh',53,3,strap,.491,.021,mm=.0021)
+        for v in [.04,.96]:bend(g,'galosh',[strap(i/61,v) for i in range(62)],.00195,6)
+        a=sign*.29-pi*.5
+        with g.at(frame((.003+.0745*cos(a),.071+.086*sin(a),.249),a+pi/2)):
+            for z in [-.012,.012]:g.rod('brass',(-.014,0,z),(.014,0,z),.00185,8)
+            for p in [-.014,.014]:g.rod('brass',(p,0,-.012),(p,0,.012),.00185,8)
+            g.rod('plate',(.012,0,0),(-.016,-.002,0),.0013,8)
+            g.box('galosh',.016,-.0008,-.013,.023,.008,.013)
+            g.rod('black',(0,.001,0),(0,.007,0),.0023,8)
 def mudroom():
     reset()
     for i in range(2):
@@ -232,7 +207,7 @@ def mudroom():
         g.box('black',4.751,y,.839,5.341,y+.634,.851)
         g.box('shellac',4.737,y-.001,.851,5.344,y+.635,.883)
         g.box('shellac',4.735,y,.883,4.851,y+.636,1.054)
-        g.box('steel',4.85,y+.019,.897,4.863,y+.617,1.043)
+        g.box('plate',4.85,y+.019,.897,4.863,y+.617,1.043)
         if i:
             g.box('black',5.34,y+.074,.159,5.361,y+.552,.720)
             g.box('shellac',5.355,y+.082,.168,5.373,y+.543,.711)
@@ -276,89 +251,6 @@ def mudroom():
     bulb('house2',5.81,8.19,2.38,2.65,True)
     save('mudroom')
 
-def yard():
-    # Distant houses against the night, a ploughed frozen road and wires.
-    g=Batch('st_outside_neighbours')
-    for x,y,w,h in [(-14.,-5.,8,5.9),(-15.,7.,8.2,4.6),(18.,-.5,8.5,5.6),(19.,-12.,6.9,6.7),
-                     (16.,13.,7.8,5.3),(-3.,-22.,8.,5.35),(2.,21.5,8.1,5.95)]:
-        g.box('green',x,y,-.37,x+w,y+8.5,h)
-        for s in (-1,1):
-            X=x if s<0 else x+w
-            for z in (1.23,4.25):
-                if z+1.18>h:continue
-                for k in (1.4,5.82):
-                    g.box('black',X-.05,y+k,z,X+.05,y+k+1.21,z+1.17)
-                    for j in range(2):
-                        for q in range(2):
-                            u=y+k+.03+j*.589;v=z+.035+q*.557
-                            g.box('blue' if rng.random()<.74 else 'iron',X-.053,u,v,X+.053,u+.555,v+.516)
-        g.sweep('snow',(x-.5,y-.42,h-.01),(1,0,0),(0,0,1),(0,1,0),[(0,0),(w+1,0),((w+1)/2,2.14)],9.34)
-        g.box('basement',x+.87,y+2.,h,x+1.73,y+2.77,h+2.57)
-    for k in range(6):
-        y=-37+k*17
-        if abs(y-2.75)>6:g.rod('hem',(8.88,y,-.36),(8.88,y,6.85),.121,8,.062)
-    for x,z in [(8.88,6.75),(8.78,6.12),(8.88,6.13)]:
-        for i in range(121):
-            def wire(t):return (x,t,z-.54*abs(sin((t-2.75)*pi/17)))
-            g.rod('black',wire(i*.65-36),wire((i+1)*.65-36),.014,5)
-    g.finish()
-    g=Batch('st_outside_plough')
-    for x in (9.21,14.95):
-        s=1 if x==9.21 else -1
-        berm(g,x,s)
-        for i in (1.64,2.94):
-            g.box('iron',x+s*i-.09,-43,-.352,x+s*i+.09,43,-.35)
-    g.finish()
-    # Bare maples in the view cones, low branch reaching the upper sash.
-    g=Batch('st_outside_maples')
-    def grow(p,d,r,level):
-        q=p+d
-        # Keep the entire swept branch outside the eaves and porch, including ice.
-        if (min(p.x,q.x)<7.46 and max(p.x,q.x)>-.26 and min(p.y,q.y)<10.46 and max(p.y,q.y)>-2.22):
-            return
-        g.rod('bark',p,q,r,8 if level>2 else 5,r*.67)
-        if level>=3 and abs(d.z)<d.length*.73:
-            shift=Vector((0,0,r*.68))
-            g.rod('snow',p+shift,q+shift,r*.38,6,r*.32)
-        if level<=0:return
-        for k in range(3 if level>=4 else 2):
-            V=d.normalized()
-            a=rng.random()*pi*2
-            f=.33 if k==0 else rng.uniform(.72,1.24)
-            w=Vector((cos(a)*f,sin(a)*f,rng.uniform(-.32,.77)))
-            L=d.length*rng.uniform(.54,.865)
-            grow(q,(V+w).normalized()*L,r*(.63 if k==0 else .47),level-1)
-    for x,y,h in [(8.28,4.62,3.19),(-2.38,2.9,3.05),(3.59,-5.3,3.28),(-2.,9.68,3.0),(7.6,14.64,3.4),
-                    (2.36,15.1,2.64),(-4.3,-6.79,2.81),(15.48,4.8,3.6),(15.9,-3.47,2.87),(7.58,-8.52,3.8)]:
-        p=Vector((x,y,-.36));d=Vector((rng.uniform(-.22,.22),rng.uniform(-.17,.17),h))
-        g.rod('bark',p,p+d,.175,10,.108)
-        for j in range(4):
-            a=j*pi*.5+rng.random()
-            v=Vector((cos(a),sin(a),rng.uniform(.62,2.26)))
-            grow(p+d-v*.022,v,.089,4 if j<2 else 3)
-        if x==8.28:grow(p+d,Vector((-.23,-1.02,1.06)),.083,4)
-    g.finish()
-
-def berm(g,x,s):
-    # Continuous cut face, low crest and soft verge churned by the last pass.
-    profile=[(-.86,-.373),(-.85,-.3),(-.72,-.254),(-.48,-.163),(-.28,-.026),(-.14,.034),(.07,.098),(.21,.074),(.31,.018),(.365,-.092),(.395,-.23),(.42,-.335),(.51,-.354),(.52,-.383)]
-    N=len(profile)
-    for k in range(252):
-        y=-29+.246*k
-        h=.081*sin(y*1.27)+.051*cos(y*3.71)+.031*sin(.31*y)+rng.uniform(-.025,.025)
-        d=.065*sin(.23*y)+.042*cos(y*2.13)
-        pts=[]
-        for off,z in profile:
-            t=max(0,min(1,(z+.33)/.4))
-            pts.append((x+s*(off+d+rng.uniform(-.021,.021)*t),y,z+t*(h+rng.uniform(-.025,.025))))
-        if s<0:pts.reverse()
-        a=g.points(pts)
-        if not k:g.face(list(range(a,a+N))[::-1],'snow')
-        else:
-            for j in range(N):
-                p=a+j;q=a+(j+1)%N
-                g.face([p-N,q-N,q,p],'snow',sm=True)
-    g.face(list(range(a,a+N)),'snow')
 def siding():
     g=Batch('st_outside_clapboards')
     for axis,line,s,U in [('y',0,-1,7.2),('y',10.2,1,7.2),('x',0,-1,10.2),('x',7.2,1,10.2)]:

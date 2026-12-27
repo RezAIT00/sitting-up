@@ -1409,18 +1409,6 @@
   "bus": "effects",
   "loop": false
  },
- "you_heart": {
-  "files": [
-   "you_heart.ogg"
-  ],
-  "durations": [
-   0.83
-  ],
-  "gain": 0.14125,
-  "radius": 1,
-  "bus": "effects",
-  "loop": true
- },
  "dread": {
   "files": [
    "dread.ogg"
@@ -1741,7 +1729,7 @@
   "durations": [
    0.561
   ],
-  "gain": 1.15478,
+  "gain": 1.54525,
   "radius": 14,
   "bus": "hit",
   "loop": false,
@@ -1754,20 +1742,7 @@
   "durations": [
    0.51
   ],
-  "gain": 1.15478,
-  "radius": 14,
-  "bus": "hit",
-  "loop": false,
-  "focus": true
- },
- "hit_sheet_over": {
-  "files": [
-   "hit_sheet_over.ogg"
-  ],
-  "durations": [
-   0.646
-  ],
-  "gain": 1.15478,
+  "gain": 1.62555,
   "radius": 14,
   "bus": "hit",
   "loop": false,
@@ -1812,7 +1787,7 @@
    0.665,
    0.561
   ],
-  "gain": 1.15478,
+  "gain": 1.52757,
   "radius": 14,
   "bus": "hit",
   "loop": false,
@@ -2027,18 +2002,6 @@
   "bus": "ambience",
   "loop": false
  },
- "door_creak": {
-  "files": [
-   "door_creak.ogg"
-  ],
-  "durations": [
-   1.4053
-  ],
-  "gain": 0.39811,
-  "radius": 12,
-  "bus": "effects",
-  "loop": false
- },
  "clock_tick": {
   "files": [
    "clock_tick.ogg"
@@ -2221,5 +2184,535 @@
   "radius": 12,
   "bus": "voice",
   "loop": false
+ },
+ "hit_sheet_over": {
+  "files": [
+   "hit_sheet_over.ogg"
+  ],
+  "durations": [
+   0.598
+  ],
+  "gain": 1.15478,
+  "radius": 14,
+  "bus": "hit",
+  "loop": false,
+  "focus": true
+ },
+ "sheet_fall": {
+  "files": [
+   "sheet_fall.ogg"
+  ],
+  "durations": [
+   1.02
+  ],
+  "gain": 0.17783,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "sheet_frame": {
+  "files": [
+   "sheet_frame.ogg"
+  ],
+  "durations": [
+   1.4681
+  ],
+  "gain": 0.25119,
+  "radius": 6,
+  "bus": "effects",
+  "loop": false
+ },
+ "coin_skin": {
+  "files": [
+   "coin_skin_1.ogg",
+   "coin_skin_2.ogg",
+   "coin_skin_3.ogg",
+   "coin_skin_4.ogg"
+  ],
+  "durations": [
+   0.3073,
+   0.2761,
+   0.2921,
+   0.246
+  ],
+  "gain": 0.22387,
+  "radius": 3,
+  "bus": "foley",
+  "loop": false
+ },
+ "frame_wood": {
+  "files": [
+   "frame_wood_1.ogg",
+   "frame_wood_2.ogg",
+   "frame_wood_3.ogg"
+  ],
+  "durations": [
+   0.342,
+   0.361,
+   0.38
+  ],
+  "gain": 0.31623,
+  "radius": 6,
+  "bus": "effects",
+  "loop": false
+ },
+ "torch_rattle": {
+  "files": [
+   "torch_rattle_1.ogg",
+   "torch_rattle_2.ogg",
+   "torch_rattle_3.ogg"
+  ],
+  "durations": [
+   0.127,
+   0.2713,
+   0.127
+  ],
+  "gain": 0.14125,
+  "radius": 3,
+  "bus": "effects",
+  "loop": false
+ },
+ "phone_out": {
+  "files": [
+   "phone_out.ogg"
+  ],
+  "durations": [
+   0.4435
+  ],
+  "gain": 0.19953,
+  "radius": 3,
+  "bus": "effects",
+  "loop": false
+ },
+ "phone_in": {
+  "files": [
+   "phone_in.ogg"
+  ],
+  "durations": [
+   0.417
+  ],
+  "gain": 0.19953,
+  "radius": 3,
+  "bus": "effects",
+  "loop": false
+ },
+ "card_stow": {
+  "files": [
+   "card_stow.ogg"
+  ],
+  "durations": [
+   0.5465
+  ],
+  "gain": 0.15849,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "shoulder": {
+  "files": [
+   "shoulder_1.ogg",
+   "shoulder_2.ogg",
+   "shoulder_3.ogg",
+   "shoulder_4.ogg"
+  ],
+  "durations": [
+   0.3438,
+   0.3511,
+   0.3,
+   0.2727
+  ],
+  "gain": 0.14125,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "sofa_sit": {
+  "files": [
+   "sofa_sit.ogg"
+  ],
+  "durations": [
+   0.9608
+  ],
+  "gain": 0.35481,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "sofa_rise": {
+  "files": [
+   "sofa_rise.ogg"
+  ],
+  "durations": [
+   1.025
+  ],
+  "gain": 0.31623,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "lap_blanket": {
+  "files": [
+   "lap_blanket.ogg"
+  ],
+  "durations": [
+   1.145
+  ],
+  "gain": 0.17783,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "sofa_brush": {
+  "files": [
+   "sofa_brush_1.ogg",
+   "sofa_brush_2.ogg",
+   "sofa_brush_3.ogg",
+   "sofa_brush_4.ogg"
+  ],
+  "durations": [
+   0.3936,
+   0.3936,
+   0.3936,
+   0.3936
+  ],
+  "gain": 0.12589,
+  "radius": 7,
+  "bus": "effects",
+  "loop": false
+ },
+ "tv_hum": {
+  "files": [
+   "tv_hum.ogg"
+  ],
+  "durations": [
+   8.0
+  ],
+  "gain": 0.01995,
+  "radius": 5,
+  "bus": "ambience",
+  "loop": true
+ },
+ "bulb_pulse": {
+  "files": [
+   "bulb_pulse_1.ogg",
+   "bulb_pulse_2.ogg",
+   "bulb_pulse_3.ogg",
+   "bulb_pulse_4.ogg"
+  ],
+  "durations": [
+   0.507,
+   0.465,
+   0.519,
+   0.481
+  ],
+  "gain": 0.17783,
+  "radius": 9,
+  "bus": "foley",
+  "loop": false
+ },
+ "melt_drip": {
+  "files": [
+   "melt_drip_1.ogg",
+   "melt_drip_2.ogg",
+   "melt_drip_3.ogg",
+   "melt_drip_4.ogg"
+  ],
+  "durations": [
+   0.1717,
+   0.1482,
+   0.143,
+   0.143
+  ],
+  "gain": 0.12589,
+  "radius": 8,
+  "bus": "foley",
+  "loop": false
+ },
+ "wet_foot": {
+  "files": [
+   "wet_foot_1.ogg",
+   "wet_foot_2.ogg",
+   "wet_foot_3.ogg",
+   "wet_foot_4.ogg"
+  ],
+  "durations": [
+   0.3849,
+   0.5206,
+   0.3483,
+   0.338
+  ],
+  "gain": 0.39811,
+  "radius": 10,
+  "bus": "foley",
+  "loop": false,
+  "overhead": true
+ },
+ "step_puddle": {
+  "files": [
+   "step_puddle_1.ogg",
+   "step_puddle_2.ogg",
+   "step_puddle_3.ogg",
+   "step_puddle_4.ogg",
+   "step_puddle_5.ogg",
+   "step_puddle_6.ogg"
+  ],
+  "durations": [
+   0.3739,
+   0.5206,
+   0.3213,
+   0.303,
+   0.4861,
+   0.4824
+  ],
+  "gain": 0.28184,
+  "radius": 6,
+  "bus": "foley",
+  "loop": false
+ },
+ "boot_grit": {
+  "files": [
+   "boot_grit_1.ogg",
+   "boot_grit_2.ogg",
+   "boot_grit_3.ogg",
+   "boot_grit_4.ogg",
+   "boot_grit_5.ogg",
+   "boot_grit_6.ogg"
+  ],
+  "durations": [
+   0.2569,
+   0.2569,
+   0.2569,
+   0.2569,
+   0.2569,
+   0.2569
+  ],
+  "gain": 0.1,
+  "radius": 6,
+  "bus": "foley",
+  "loop": false
+ },
+ "you_breath_in": {
+  "files": [
+   "you_breath_in_1.ogg",
+   "you_breath_in_2.ogg",
+   "you_breath_in_3.ogg"
+  ],
+  "durations": [
+   0.3832,
+   0.5288,
+   0.34
+  ],
+  "gain": 0.19953,
+  "radius": 2,
+  "bus": "foley",
+  "loop": false
+ },
+ "you_breath_out": {
+  "files": [
+   "you_breath_out_1.ogg",
+   "you_breath_out_2.ogg",
+   "you_breath_out_3.ogg"
+  ],
+  "durations": [
+   0.77,
+   0.77,
+   0.77
+  ],
+  "gain": 0.19953,
+  "radius": 2,
+  "bus": "foley",
+  "loop": false
+ },
+ "her_breath_close": {
+  "files": [
+   "her_breath_close_1.ogg",
+   "her_breath_close_2.ogg",
+   "her_breath_close_3.ogg"
+  ],
+  "durations": [
+   1.5093,
+   1.435,
+   1.6249
+  ],
+  "gain": 0.19953,
+  "radius": 5,
+  "bus": "foley",
+  "loop": false
+ },
+ "door_creak": {
+  "files": [
+   "door_creak_1.ogg",
+   "door_creak_2.ogg",
+   "door_creak_3.ogg",
+   "door_creak_4.ogg"
+  ],
+  "durations": [
+   1.2289,
+   1.5,
+   1.5432,
+   1.1758
+  ],
+  "gain": 0.14125,
+  "radius": 10,
+  "bus": "foley",
+  "loop": false
+ },
+ "door_squeak": {
+  "files": [
+   "door_squeak_1.ogg",
+   "door_squeak_2.ogg",
+   "door_squeak_3.ogg",
+   "door_squeak_4.ogg"
+  ],
+  "durations": [
+   0.272,
+   0.2595,
+   0.3009,
+   0.3208
+  ],
+  "gain": 0.19953,
+  "radius": 10,
+  "bus": "foley",
+  "loop": false
+ },
+ "door_draught": {
+  "files": [
+   "door_draught.ogg"
+  ],
+  "durations": [
+   0.61
+  ],
+  "gain": 0.1122,
+  "radius": 8,
+  "bus": "foley",
+  "loop": false
+ },
+ "door_bump": {
+  "files": [
+   "door_bump.ogg"
+  ],
+  "durations": [
+   0.4607
+  ],
+  "gain": 0.50119,
+  "radius": 12,
+  "bus": "foley",
+  "loop": false
+ },
+ "you_heart": {
+  "files": [
+   "you_heart_1.ogg",
+   "you_heart_2.ogg",
+   "you_heart_3.ogg",
+   "you_heart_4.ogg"
+  ],
+  "durations": [
+   0.27,
+   0.277,
+   0.284,
+   0.291
+  ],
+  "gain": 0.45709,
+  "radius": 1,
+  "bus": "foley",
+  "loop": false
+ },
+ "you_breath_nose": {
+  "files": [
+   "you_breath_nose_1.ogg",
+   "you_breath_nose_2.ogg",
+   "you_breath_nose_3.ogg"
+  ],
+  "durations": [
+   1.9887,
+   1.9609,
+   1.9345
+  ],
+  "gain": 0.37584,
+  "radius": 1,
+  "bus": "foley",
+  "loop": false
+ },
+ "floor_weight": {
+  "files": [
+   "floor_weight_1.ogg",
+   "floor_weight_2.ogg",
+   "floor_weight_3.ogg",
+   "floor_weight_4.ogg"
+  ],
+  "durations": [
+   0.9231,
+   0.6614,
+   0.7925,
+   0.6673
+  ],
+  "gain": 0.33497,
+  "radius": 6,
+  "bus": "foley",
+  "loop": false
+ },
+ "cloth_black": {
+  "files": [
+   "cloth_black.ogg"
+  ],
+  "durations": [
+   0.9239
+  ],
+  "gain": 0.001,
+  "radius": 1,
+  "bus": "foley",
+  "loop": false,
+  "aftershock": true
+ },
+ "hit_reflection": {
+  "files": [
+   "hit_reflection.ogg"
+  ],
+  "durations": [
+   0.646
+  ],
+  "gain": 1.15478,
+  "radius": 14,
+  "bus": "hit",
+  "loop": false,
+  "focus": true
+ },
+ "wet_heel": {
+  "files": [
+   "wet_heel.ogg"
+  ],
+  "durations": [
+   0.411
+  ],
+  "gain": 0.62373,
+  "radius": 8,
+  "bus": "foley",
+  "loop": false
+ },
+ "tube_drop": {
+  "files": [
+   "tube_drop.ogg"
+  ],
+  "durations": [
+   1.52
+  ],
+  "gain": 0.37154,
+  "radius": 6,
+  "bus": "foley",
+  "loop": false,
+  "aftershock": true
+ },
+ "tube_restart": {
+  "files": [
+   "tube_restart.ogg"
+  ],
+  "durations": [
+   0.345
+  ],
+  "gain": 0.25119,
+  "radius": 6,
+  "bus": "foley",
+  "loop": false,
+  "aftershock": true
  }
 }

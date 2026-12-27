@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Plain static server for the project folder. No GPU, may run outside the queue.
-//   node tools/serve.mjs [--port 8147] [--root D:/demos/sitting-up]
+//   node tools/serve.mjs [--port 8147] [--root <folder>]
 // The game: http://127.0.0.1:8147/game/     test pages: http://127.0.0.1:8147/<path in the project>
 import http from 'node:http';
 import fs from 'node:fs';

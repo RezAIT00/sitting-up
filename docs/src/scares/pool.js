@@ -51,7 +51,7 @@ export function makePool(ctx, k) {
     tonight() { return (night ??= new Set(list.filter(() => ctx.rand() < 0.62).map((i) => i.id))); },
     draw(medium) { const ch = S().chapter ?? 2, kept = list.filter((i) => pool.tonight().has(i.id) && !used.has(i.id) && i.ch[1] >= 5), save = ch < 5 && kept.length <= 3;   // three are kept back for the hunt
       const ok = list.filter((i) => !(save && i.ch[1] >= 5)).filter((i) => pool.tonight().has(i.id) && !used.has(i.id) && ch >= i.ch[0] && ch <= i.ch[1] && (!i.medium || medium) && (!i.after || used.has(i.after)) && safe(i)); if (!ok.length) return null; let sum = ok.reduce((a, i) => a + i.w * (i.medium ? 1.6 : 1), 0), r = ctx.rand() * sum; for (const i of ok) { r -= i.w * (i.medium ? 1.6 : 1); if (r <= 0) { pool.fire(i.id); return i.id; } } return null; },
-    fire(id) { const i = list.find((q) => q.id === id); if (!i) return false; used.add(id); if (i.medium) k.director.tookMedium(); try { i.run(); } catch (e) { console.error('[scares] pool', id, e); } ctx.events.emit('scare', { id: 'pool:' + id, phase: 'start' }); return true; },
+    fire(id) { const i = list.find((q) => q.id === id); if (!i) return false; used.add(id); if (i.medium) k.director.tookMedium(); try { i.run(); } catch (e) { console.error('[scares] pool', id, e); } ctx.events.emit('scare', { id: 'pool:' + id, phase: 'start' }); k.after(1.5, () => ctx.events.emit('scare', { id: 'pool:' + id, phase: 'end' })); return true; },
   };
   const safe = (i) => { try { return !!i.can(); } catch { return false; } };
   return pool;

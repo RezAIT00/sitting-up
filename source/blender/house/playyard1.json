@@ -1,0 +1,51 @@
+[
+ {
+  "out": "review/house/playyard1_door.png",
+  "at": "5.438,.59,1.62",
+  "to": "5.256,-4.2,-.32",
+  "fov": 60,
+  "size": "1440x900",
+  "query": "new=1&engine=next",
+  "wait": 1.35,
+  "js": "__game.ctx.world.doors.set('front',true,{instant:true,force:true,silent:true}); await __game.settle();return 1",
+  "layers": "dawn=1,gold=1,arc=0,candle=0,lamps=0,night=0,tv=0"
+ },
+ {
+  "out": "review/house/playyard1_feet.png",
+  "at": "5.49,.51,1.56",
+  "to": "5.39,-1.239,-.059",
+  "fov": 54,
+  "size": "1440x900",
+  "query": "new=1&engine=next",
+  "wait": 1.35,
+  "js": "__game.ctx.world.doors.set('front',true,{instant:true,force:true,silent:true}); await __game.settle();return 1",
+  "layers": "dawn=1,gold=1,arc=0,candle=0,lamps=0,night=0,tv=0"
+ },
+ {
+  "out": "review/house/playyard1_up.png",
+  "at": "2.279,.628,4.57",
+  "to": "4.04,-6.09,3.2",
+  "fov": 56,
+  "size": "1440x900",
+  "query": "new=1&engine=next",
+  "wait": 1.35
+ },
+ {
+  "out": "review/house/playyard1_east.png",
+  "at": "6.49,3.389,4.159",
+  "to": "12.7,2.71,4.255",
+  "fov": 56,
+  "size": "1440x900",
+  "query": "new=1&engine=next",
+  "wait": 1.35
+ },
+ {
+  "out": "review/house/playyard1_down.png",
+  "at": "2.592,.572,1.62",
+  "to": "3.6,-5.983,1.382",
+  "fov": 53,
+  "size": "1440x900",
+  "query": "new=1&engine=next",
+  "wait": 1.35
+ }
+]

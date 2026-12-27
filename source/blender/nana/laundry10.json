@@ -1,0 +1,14 @@
+[
+  {
+    "chapter": 2,
+    "query": "engine=next&clothFix=10",
+    "fresh": false,
+    "size": "1600x1000",
+    "out": "review/nana/repair3-laundry.png",
+    "at": "3.518,1.311,-2.03",
+    "yaw": 52,
+    "pitch": -31,
+    "fov": 58,
+    "js": "const c=__game.ctx,b=c.body,n=c.nana;await Promise.all([b.ready,c.cloth.ready]);c.player.torch(true);c.player.torchLevel=.5;c.engine.exposure.bias=-.6;n.setMode('scripted');n.show(true);n.place(c.P(3.90,1.80,-2.45),-128,'hang');b.play('hang',{fade:0});b.update(0);c.cloth.laundry.feet(2);b.root.traverse(o=>{if(/^(opal_percale|drawn_work)$/.test(o.name))o.scale.setScalar(.0001)});c.cloth.update(.052);return [c.camera.position.toArray(),b.root.position.toArray(),c.scene.getObjectByName('linen_return').visible]"
+  }
+]

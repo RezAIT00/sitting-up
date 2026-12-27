@@ -12,10 +12,10 @@ export const early = {
   ice_slab: { title: 'A slab of ice falls past the kitchen window', stage: (k) => k.put('card', 100),
     *run(k) { const B = k.T('ice_slab'), win = k.P(2.2, 10.35, 1.6); hush(k, 0.5); k.play('ice_slide', { at: k.P(3.4, 4, 5.6) }); k.after(0.35, () => k.lookAt(k.P(2.2, 9.9, 1.75), 0.5, 0.25));
       yield ms(B.rumble); const s = k.fx.slab(k.P(2.2, 10.42, 2.9));
-      try { k.hit('ice_slab', 'hit_ice', { at: win, size: 0.8 }); k.startle(B.kick); k.expo(0.2, ms(B.expoMs)); const y0 = s.mesh.position.y; yield* k.ramp(0.34, (t) => { s.mesh.position.y = y0 - 3.4 * t; s.mesh.rotation.z = 0.5 * t; s.mesh.rotation.x = 0.8 * t; }, (t) => 0.35 * t + 0.65 * t * t); } finally { s.dispose(); }
+      try { k.hit('ice_slab', 'hit_ice', { at: win, size: B.size, gain: B.gain }); k.startle(B.kick); k.expo(0.2, ms(B.expoMs)); const y0 = s.mesh.position.y; yield* k.ramp(0.34, (t) => { s.mesh.position.y = y0 - 3.4 * t; s.mesh.rotation.z = 0.5 * t; s.mesh.rotation.x = 0.8 * t; }, (t) => 0.35 * t + 0.65 * t * t); } finally { s.dispose(); }
       hush(k, ms(B.silenceAfter)); k.play('you_breath_after', { delay: 0.8, gain: 0.7 }); yield 1.6; } },
 
-  clock_stopped: { title: 'One clock less', *run(k, a) { const B = k.T('clock_stopped'); k.duck(-9, ms(B.listen)); if (a.left === 1 && !k.flags.ice) { k.flags.ice = true; } yield ms(B.listen); } },
+  clock_stopped: { title: 'One clock less', *run(k, a) { const B = k.T('clock_stopped'); k.duck(-9, ms(B.listen)); yield ms(B.listen); } },
   house_silent: { title: 'The first silence', *run(k) { const B = k.T('house_silent'); hush(k, ms(B.nothing)); yield ms(B.nothing); k.play('board_landing', { at: k.P(5.1, 2.6, 2.95) }); yield ms(B.second); k.play('board_landing', { at: k.P(5.5, 4.4, 2.95), gain: 1.1, rate: 0.94 }); yield ms(B.wind); } },
 
   machine_dies: { title: 'The answering machine dies', stage: (k) => k.put('machine', 0),
@@ -49,32 +49,35 @@ export const early = {
         if (quiet) { // he turned away: it is already out when he looks again, and it goes flat while he looks. The story goes on meanwhile
           const f = fc, stop = off, show = hide; fc = null; kept = true; if (f) { f.press = 0.8; f.mouth = 0.4; }
           k.spawn((function* () { try { const seen = yield [() => k.looksAt(aim, 38, true) && k.ctx.player.room === 'bath', 60]; if (seen) { k.hit('bath_face', 'cloth_brush', { at: aim, size: 0.7 }); k.play('you_gasp', { gain: 0.8 }); if (f) yield* k.ramp(ms(B.quietBulge), (t) => { f.press = 0.8 * (1 - t); f.mouth = 0.4 * (1 - t); }); } } finally { stop?.(); show?.(); f?.dispose(); } })(), 'bath_quiet'); return 'quiet'; }
-        k.hit('bath_face', 'hit_cloth_face', { at: aim }); if (!mine) k.ctx.cloth.facePress('bath');
-        k.expo(B.expo, 0.08); k.ctx.player.shake?.(0.7, 0.45); k.ctx.hands?.act?.('startle', B.fear); k.ctx.player.kick?.({ back: 0.035, pitch: 1, ms: 260 }); k.after(ms(B.leanBack), () => { k.ctx.player.lean?.(null); k.ctx.player.kick?.({ back: 0.1, pitch: 2, ms: 900 }); }); k.play('you_gasp', { delay: 0.09 });
+        k.hit('bath_face', 'hit_cloth_face', { at: aim }); k.play('you_gasp', { delay: 0.09 }); k.expo(B.expo, 0.08); k.ctx.player.shake?.(0.7, 0.45); k.ctx.hands?.act?.('startle', B.fear); k.ctx.player.kick?.({ back: 0.035, pitch: 1, ms: 260 }); if (!mine) k.ctx.cloth.facePress('bath');
+        // the tube (idea and test: UP). Its buzz and its restart are SOUND's, on the phases hit and tube_on
+        k.go((function* () { const L = k.ctx.lights, level = L.goal?.('bath', 'lamps') ?? 1; if (level <= 0) return; const low = B.tube * level; k.light('bath', 'lamps', low, k.calmFlash ? 0.19 : 0.036); try { yield ms(B.out + B.hold + B.back); } finally { k.emit('bath_face', 'tube_on'); if (!L.goal || Math.abs(L.goal('bath', 'lamps') - low) < 1e-6) k.light('bath', 'lamps', level, 0.17); } })(), 'bath_tube');
+        k.after(ms(B.leanBack), () => { k.ctx.player.lean?.(null); k.ctx.player.kick?.({ back: 0.1, pitch: 2, ms: 900 }); });
         k.go((function* () { yield ms(B.curtain); const at = k.P(6.2, 8.05, 4.6); k.play('curtain_rings', { at }); k.ctx.player.shake?.(0.35, 0.3); const c = k.ctx.objects?.get?.('dy_shower_curtain'); if (c) { const x = c.position.x; yield* k.ramp(0.9, (t) => { c.position.x = x + 0.05 * Math.sin(t * 22) * (1 - t); }, (t) => t); c.position.x = x; } })(), 'curtain'); k.limit(null);
-        if (fc) { k.go(k.ramp(ms(B.out) + ms(B.mouthDelay), (t) => { fc.mouth = smooth((t - 0.35) / 0.65); }, (t) => t)); yield* k.ramp(ms(B.out), (t) => { fc.press = t; }, (t) => 1 - (1 - t) ** 3); yield ms(B.hold); yield* k.ramp(ms(B.back), (t) => { fc.press = 1 - t; fc.mouth = 1 - t * 0.5; fc.hollow = t; }); fc.mouth = 0; k.go(k.ramp(0.3, (t) => { fc.hollow = 1 - t; })); yield* k.ramp(ms(B.sway), (t) => { fc.sway = 1 - t; }, (t) => t); fc.sway = 0; } else yield ms(B.out + B.hold + B.back + B.sway);
+        if (fc) { k.go(k.ramp(ms(B.out), (t) => { fc.mouth = Math.min(1, 0.4 + t * 1.5); }, (t) => t)); yield* k.ramp(ms(B.out), (t) => { fc.press = t; }, (t) => 1 - (1 - t) ** 3); yield ms(B.hold); yield* k.ramp(ms(B.back), (t) => { fc.press = 1 - t; fc.mouth = 1 - t * 0.5; fc.hollow = t; }); fc.mouth = 0; k.go(k.ramp(0.3, (t) => { fc.hollow = 1 - t; })); yield* k.ramp(ms(B.sway), (t) => { fc.sway = 1 - t; }, (t) => t); fc.sway = 0; } else yield ms(B.out + B.hold + B.back + B.sway);
         k.play('you_breath_after', { gain: 0.8 }); yield 0.8; k.flags.bathFace = true; return 'hit';
       } finally { k.limit(null); k.ctx.player.lean?.(null); if (!kept) { off?.(); hide?.(); fc?.dispose(); } } } },
 
   // the audience sees it first
   vanity: { title: 'Three glasses, one of them wrong', stage: (k) => k.put('vanity', 0),
-    *run(k) { const B = k.T('vanity'), c = k.ctx, right = k.P(4.5, 3.575, 4.2), left = k.P(4.42, 4.31, 4.2), bed = k.P(1.2, 2.2, 3.8), E = c.engine, body = c.body, covered = () => !!c.story?.state?.mirrors?.vanity, near = () => k.distTo(k.spot('vanity') ?? right) < 1.7; const d = k.fx.double(); d.place(k.P(1.37, 2.35, 2.95), Math.PI / 2); d.play('sit_bed'); d.set({ sit: 1, turn: 0 }); const cage = new THREE.Group(); cage.name = 'fx_cage'; cage.visible = false; c.scene?.add?.(cage); cage.add(d.root); d.root.visible = true; let sits = false, noticed = false, returned = 0, leftIt = false;
+    *run(k) { const B = k.T('vanity'), c = k.ctx, right = k.P(4.5, 3.575, 4.2), left = k.P(4.42, 4.31, 4.2), bed = k.P(1.2, 2.2, 3.8), E = c.engine, body = c.body, covered = () => !!c.story?.state?.mirrors?.vanity, near = () => k.distTo(k.spot('vanity') ?? right) < 1.7; const d = k.fx.double(); d.place(k.P(1.37, 2.35, 2.95), Math.PI / 2); d.play('sit_bed'); d.set({ sit: 1, turn: 0 }); const cage = new THREE.Group(); cage.name = 'fx_cage'; cage.visible = false; c.scene?.add?.(cage); cage.add(d.root); d.root.visible = true; let sits = false, noticed = false, returned = 0, leftIt = false; const busy = () => c.objects?.holding === 'mirror_vanity';      // he covers it at once: then she sits up beside his own face, while his hands are full
       const offU = k.every((dt) => d.update(dt)); const wrong = (on) => { sits = on; const R = E?.mirror?.('vanity_r'); if (on) { R?.show?.(cage); R?.hide?.(body.root); } else { R?.hide?.(cage); R?.show?.(body.root); } };   // the cage opens only for this one glass, the room round her stays as it is
-      try { yield [() => k.looksAt(right, 11, false) && near(), 12]; yield ms(B.firstLook); let away = 0, t0 = c.time.now;
+      try { yield [() => (k.looksAt(right, 11, false) && near()) || busy(), 12]; if (!busy()) yield [busy, ms(B.firstLook)]; let away = 0, t0 = c.time.now;
         while (!covered() && c.time.now - t0 < 55) { // she sits while nobody looks at that glass
           const onIt = k.looksAt(right, 17, false), turned = k.looksAt(bed, 55, false); away = onIt ? 0 : away + c.time.dt;
-          if (!sits && !onIt && !turned && away > ms(B.awayFor) && near()) { d.set({ sit: 1, turn: 0 }); wrong(true); returned++; k.emit('vanity', 'sits'); }
-          if (sits && onIt && !noticed) { yield ms(B.noticed); if (k.looksAt(right, 16, false)) { noticed = true; k.emit('vanity', 'hit'); k.director?.small(12); c.player.lean?.(right, B.lean); yield* k.ramp(ms(B.headTurn), (t) => d.set({ sit: 1, turn: 1.15 * t })); } }
+          if (!sits && !onIt && !turned && (away > ms(B.awayFor) || busy()) && near()) { d.set({ sit: 1, turn: 0 }); wrong(true); returned++; k.emit('vanity', 'sits'); }
+          if (sits && busy() && !noticed) { yield 0.35; if (busy()) { noticed = leftIt = true; k.emit('vanity', 'hit'); k.director?.small(12); k.lookAt(right, 0.8, 0.45); yield* k.ramp(ms(B.headTurn) * 0.6, (t) => d.set({ sit: 1, turn: B.turn * t })); } }
+          if (sits && onIt && !noticed) { yield ms(B.noticed); if (k.looksAt(right, 16, false)) { noticed = true; k.emit('vanity', 'hit'); k.director?.small(12); c.player.lean?.(right, B.lean); yield* k.ramp(ms(B.headTurn), (t) => d.set({ sit: 1, turn: B.turn * t })); } }
           if (noticed && !leftIt && !k.looksAt(right, 22, false)) { leftIt = true; c.player.lean?.(null, 0); }
           if (sits && turned) { wrong(false); body.play?.('lie'); k.play('cloth_settle', { at: bed, gain: 0.35 }); k.play('bed_spring', { at: bed, gain: 0.25 }); noticed = noticed || returned > 1; yield ms(B.settle); }
           yield 'frame'; }
-        if (sits) { k.go(k.ramp(0.9, (t) => d.set({ sit: 1 - t, turn: 1.15 * (1 - t) }))); yield 0.95; k.play('bed_spring', { at: bed, gain: 0.3 }); } if (!noticed) { k.light('nana', 'candle', 0.3, 0.1); yield ms(B.candleLow); k.light('nana', 'candle', 1, 0.5); k.play('bed_spring', { at: bed, gain: 0.45 }); }
+        if (sits) { k.go(k.ramp(0.9, (t) => d.set({ sit: 1 - t, turn: B.turn * (1 - t) }))); yield 0.95; k.play('bed_spring', { at: bed, gain: 0.3 }); } if (!noticed) { k.light('nana', 'candle', 0.3, 0.1); yield ms(B.candleLow); k.light('nana', 'candle', 1, 0.5); k.play('bed_spring', { at: bed, gain: 0.45 }); }
         return noticed ? 'seen' : 'unseen';
       } finally { wrong(false); if (noticed && !leftIt) c.player.lean?.(null, 0); offU(); d.dispose(); cage.removeFromParent(); } } },
 
   // ------------------------------------------------------------------ pennies
   penny_first: { title: 'The long silence after the first penny', stage: (k) => { k.put('bedside', -115, -32); k.ctx.cloth?.blanket?.(1); k.ctx.body.face?.(1); k.ctx.body.penny?.(1, true); k.ctx.body.eyes?.(0); },
-    *run(k) { const B = k.T('penny_first'), at = k.P(0.72, 2.35, 3.75); hush(k, ms(B.silence) - 0.3, ['her_sigh', 'you_breath_held']); k.play('you_breath_held', { gain: 0.6 }); k.go((function* () { yield 1.4; yield* k.ramp(2.6, (t) => k.ctx.body.eyes?.(0.3 * t)); })()); yield ms(B.sigh); k.play('her_sigh', { at, gain: 0.9 }); k.candleLean(0.5); yield 0.4; k.candleLean(0); yield ms(B.silence - B.sigh) - 0.4; } },
+    *run(k) { const B = k.T('penny_first'), at = k.P(0.72, 2.35, 3.75); hush(k, ms(B.silence) - 0.3, ['her_sigh', 'you_breath_held', 'penny_lay', 'coin_skin']); k.play('you_breath_held', { gain: 0.6 }); k.go((function* () { yield 1.4; yield* k.ramp(2.6, (t) => k.ctx.body.eyes?.(0.3 * t)); })()); yield ms(B.sigh); k.play('her_sigh', { at, gain: 0.9 }); k.candleLean(0.5); yield 0.4; k.candleLean(0); yield ms(B.silence - B.sigh) - 0.4; } },
 
   // SCREAM 2
   phone_ring: { title: 'SCREAM 2: the bell, and the eye', stage: (k) => { early.penny_first.stage(k); },
