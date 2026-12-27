@@ -100,7 +100,7 @@ export async function reflection(ctx,firstPerson,canvas){
   const replica=include(firstPerson,body);
   ctx.scene.add(body);
   ctx.engine.addDynamic?.(body,{probe:true,shadow:false,contact:false});
-  let lock=0,yaw=0,turn=0,elapsed=0,duration=0,clock=0;
+  let lock=0,yaw=0,turn=0,elapsed=0,duration=0,clock=0,fall=null;
   const e=new T.Euler(0,0,0,'YXZ'),cam=ctx.camera;
   const target=V(),offset=V(),bend=V(),aim=V(),unit=V(),middle=V(),q=new T.Quaternion(),turnArm=new T.Quaternion();
   function poseArm(a,dt,gait){
@@ -175,16 +175,37 @@ export async function reflection(ctx,firstPerson,canvas){
         if(o===firstPerson)arms[left?1:0].grip=src;
       }
       for(const a of arms)poseArm(a,dt,gait);
-      duration=0;
-    }else if(duration){
-      elapsed+=dt;head.rotation.y=yaw+(turn-yaw)*smooth(elapsed/duration);
+      duration=0;fall=null;
+    }else{
+      if(fall&&fall.t<fall.d)sink(dt);
+      if(duration){elapsed+=dt;head.rotation.y=yaw+(turn-yaw)*smooth(elapsed/duration)}
     }
+  }
+  // While he is locked, the raised hand comes down to his side by itself. The
+  // glove and its cuff stay on the wrist and turn with the forearm.
+  function lower(seconds){
+    const a=arms[0],src=a.grip;
+    if(lock<=0||!src)return;
+    let o=pairs.find(p=>p[0]===src)[1];
+    while(o.parent.parent!==replica&&o.parent!==replica)o=o.parent;
+    root.updateMatrixWorld(true);replica.updateMatrixWorld(true);
+    fall={a,o,t:0,d:max(.01,seconds),from:a.last.clone(),wrist:root.localToWorld(a.last.clone()),
+      p:o.getWorldPosition(V()),q:o.getWorldQuaternion(new T.Quaternion()),arm:a.elbow.getWorldQuaternion(new T.Quaternion()).invert()};
+    a.grip=new T.Object3D();
+  }
+  function sink(dt){
+    const {a,o,from,wrist,p,q:rest,arm}=fall,k=smooth((fall.t+=dt)/fall.d),at=a.grip.position;
+    at.lerpVectors(from,a.hand.userData.bind,k);at.z+=.07*sin(k*PI);
+    root.localToWorld(at);poseArm(a,0,0);
+    a.elbow.getWorldQuaternion(q).multiply(arm);
+    o.position.copy(p).sub(wrist).applyQuaternion(q).add(at);o.parent.worldToLocal(o.position);
+    o.parent.getWorldQuaternion(o.quaternion).invert().multiply(q).multiply(rest);
   }
   return {root:body,update,
     get visible(){return body.visible},set visible(v){body.visible=!!v},
-    detach(seconds){lock=seconds;return ctx.wait?.(seconds)},
+    detach(seconds){lock=seconds;return ctx.wait?.(seconds)},lower,
     turnHead(side,seconds){yaw=head.rotation.y;turn=min(1,max(-1,side))*(20*PI/180);elapsed=0;duration=max(.001,seconds)},
-    reset(){lock=duration=0;body.visible=true;for(const a of arms)a.reach=0},
+    reset(){lock=duration=0;fall=null;body.visible=true;for(const a of arms)a.reach=0},
     dispose(){ctx.engine.removeDynamic?.(body);body.removeFromParent();skin.skeleton.dispose()}
   };
 }

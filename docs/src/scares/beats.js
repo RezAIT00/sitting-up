@@ -81,5 +81,5 @@ deep: 0, bend: 2.6, eye: 0.36, from: 0.78, down: 1300, still: 1200, heel: 420, h
   },
   // She is under-lit and half hidden in every picture until the very end: lamps in her room and his own flashlight sink around her
   gloom: { lamps: 0.36, near: 2.5, far: 7.5, torchNear: 0.34, torchFar: 0.85, cone: 24, fall: 3.2, rise: 0.8 },
-  reflection_stays: { turn: 1800, turnDeg: 35, stays: 1400, head: 900, black: 700 },
+  reflection_stays: { turn: 1800, door: 2300, spot: [6.45, 1.15], look: [6.37, 0.27, 1.5], hand: [0.2, -0.1, -0.42], stays: 1400, drop: 600, head: 900, black: 700 },
 };
