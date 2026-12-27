@@ -1,0 +1,38 @@
+[
+  {
+    "chapter": 1,
+    "query": "new=1",
+    "size": "960x540",
+    "wait": 0.24,
+    "out": "review/UP/game-card.png",
+    "js": "(async()=>{const G=__game,c=G.ctx;G.teleport('phone');c.story.state.card=true;c.story.state.back=false;c.story.showCard(true,0);await G.run(1);return [c.story.cardUp,c.hands.held]})()"
+  },
+  {
+    "chapter": 1,
+    "query": "new=1",
+    "size": "960x540",
+    "wait": 0.24,
+    "out": "review/UP/game-warning.png",
+    "js": "(async()=>{const G=__game,c=G.ctx;G.teleport('phone');c.story.state.card=true;c.story.state.back=true;c.story.showCard(true,1);await G.run(1);return [c.story.cardUp,c.hands.held]})()"
+  },
+  {
+    "room": "nana",
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "at": "0.788,3.251,3.792",
+    "to": "0.71,3.239,3.608",
+    "fov": 15,
+    "out": "review/UP/game-copper.png"
+  },
+  {
+    "room": "bath",
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "at": "5.258,6.801,4.573",
+    "to": "5.488,8.443,4.177",
+    "fov": 65,
+    "out": "review/UP/game-curtain.png"
+  }
+]

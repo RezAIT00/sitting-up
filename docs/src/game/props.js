@@ -1,0 +1,25 @@
+// The card and the phone: pictures drawn on canvases that sit on real objects in your hand.
+import * as THREE from 'three';
+export async function makeProps(ctx) {
+  if (ctx.flags.sim || typeof document === 'undefined') return; const base = new URL('../../assets/', import.meta.url).href;
+  const img = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = base + u; });
+  const [front, back, lines] = await Promise.all([img('paper/card_front.png'), img('paper/card_back.png'), fetch(base + 'paper/card.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { c, g: c.getContext('2d'), t }; };
+  const W = 1536, H = 1024, A = mk(W, H), B = mk(W, H), F = mk(590, 1280), TXT = ['1. Stop the clocks.', '2. Cover the mirrors. ALL of them.', '3. Pennies on my eyes.', '4. Turn our pictures down.', "5. Sit with me till it's light.", "    Don't leave me by myself."];
+  const rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
+  const paper = (g, i, text) => { if (i) { g.drawImage(i, 0, 0, W, H); return; } g.fillStyle = '#e9dfc4'; g.fillRect(0, 0, W, H); g.fillStyle = '#26304d'; g.font = 'italic 74px "Segoe Script","Bradley Hand",cursive'; text(g); };
+  const pencil = (g, l, n) => { const x0 = l.x0 * W, y0 = l.y0 * H, x1 = l.x1 * W, y1 = l.y1 * H; for (let p = 0; p < 3; p++) { g.strokeStyle = `rgba(52,50,54,${0.34 + 0.1 * p})`; g.lineWidth = 3.4 - p * 0.7; g.beginPath(); for (let i = 0; i <= 26; i++) { const u = i / 26, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + (rnd(n * 40 + i) - 0.5) * 5 + Math.sin(u * 4 + n) * 5 + p * 1.2; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } };
+  const card = { draw(S) { paper(A.g, front, (g) => { g.fillText('WHEN I GO', 90, 130); TXT.forEach((t, i) => g.fillText(t, 90, 270 + i * 118)); g.fillText('Nana', 1180, 960); }); paper(B.g, back, (g) => g.fillText("If I get up, it isn't me.", 260, 540));
+      const st = ctx.story, dn = { 1: st.CLOCKS.every((c) => S.clocks[c]), 2: st.MIRRORS.every((m) => S.mirrors[m]) && !(S.back && !S.mirrors.basement), 3: S.penny >= 2 || S.call, 4: st.PHOTOS.every((p) => S.photos[p]), 5: false };
+      (lines?.lines ?? [1, 2, 3, 4, 5].map((id, i) => ({ id, x0: 0.06, y0: 0.245 + i * 0.115, x1: 0.7, y1: 0.245 + i * 0.115 }))).forEach((l, i) => { if (dn[l.id]) pencil(A.g, l, i + 1); });
+      const tally = (id, n) => { const l = (lines?.lines ?? []).find((q) => q.id === id); if (!n || dn[id]) return; const x = Math.min(0.9, (l?.x1 ?? 0.72) + 0.03) * W, y = (l?.y0 ?? 0.245 + (id - 1) * 0.115) * H; for (let i = 0; i < n; i++) pencil(A.g, i % 5 === 4 ? { x0: (x + (i - 4) * 17 - 8) / W, y0: (y + 20) / H, x1: (x + (i - 1) * 17 + 8) / W, y1: (y - 20) / H } : { x0: (x + i * 17) / W, y0: (y - 24) / H, x1: (x + i * 17 + 3) / W, y1: (y + 24) / H }, 60 + i); };
+      tally(1, Object.keys(S.clocks).length); tally(2, st.MIRRORS.filter((m) => S.mirrors[m]).length); tally(4, Object.keys(S.photos).length); A.t.needsUpdate = B.t.needsUpdate = true; } };
+  const phone = { draw() { const t = ctx.objects.clocks.time / 60, h = Math.floor(t / 60) % 12 || 12, S = { messages: ctx.story.inbox, time: `${h}:${String(Math.floor(t % 60)).padStart(2, '0')}`, battery: Math.max(0.09, 0.62 - ctx.time.now / 4000), scroll: 0 }; try { ctx.ui.phoneScreen(F.c, S); } catch (e) { ctx.report('phoneScreen', e); } F.t.needsUpdate = true; } };
+  ctx.story.card = card; ctx.story.phone = phone; ctx.hands.card?.texture?.(A.t, 0); ctx.hands.card?.texture?.(B.t, 1); ctx.hands.phone?.screen?.(F.t); card.draw(ctx.story.state); phone.draw();
+  // the prints in their frames: later versions as the hunt goes on
+  // real frames come out of GLB files: their pictures start at the top (flipY false), the grey ones at the bottom
+  const cache = new Map(), tex = (u) => { const flipY = !ctx.rooms.live.size, k = u + flipY; if (!cache.has(k)) cache.set(k, ctx.engine.texture(base + u, { srgb: true, flipY }).catch(() => null)); return cache.get(k); };
+  async function prints(step) { for (const p of ctx.story.PHOTOS) { let t = null; for (const u of step ? [`paper/${p}_${step}.jpg`, ...(step === 1 ? [`paper/${p}_changed.jpg`] : []), `paper/${p}.jpg`] : [`paper/${p}.jpg`]) if ((have.has(u.slice(6)) || !have.size) && (t = await tex(u))) break; if (!t) continue; for (const n of ctx.objects.all('dy_photo_' + p)) n.traverse((o) => { for (const m of [o.material].flat()) if (m?.name?.includes('photo_' + p)) { m.map = t; if (m.color) m.color.set(0xffffff); m.needsUpdate = true; ctx.engine.setMap?.(m, t); } }); } }
+  const have = new Set(); try { const r = await fetch(base + 'paper/index.json'); if (r.ok) for (const f of await r.json()) have.add(f); } catch { /* no list: try the files */ }
+  let last = 0; ctx.events.on('photos:change', ({ step }) => { if (step !== last) { last = step; prints(step); } }); ctx.refreshPrints = () => prints(last); if (have.size) prints(0);
+}

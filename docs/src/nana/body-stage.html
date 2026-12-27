@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Opal · material and animation check</title>
+<style>body{margin:0;background:#121419}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {init} from './body.js';
+const url=new URL(location.href),get=(k,d)=>url.searchParams.get(k)??d;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(+get('fov',36),innerWidth/innerHeight,.007,15);
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;
+document.body.appendChild(renderer.domElement);
+scene.background=new T.Color(0x181b1f);
+function box(x,y,z,w,h,d,color,radius=.016){
+ const mesh=new T.Mesh(new RoundedBoxGeometry(w,h,d,4,radius),new T.MeshStandardMaterial({color,roughness:.83}));
+ mesh.castShadow=mesh.receiveShadow=true;mesh.position.set(x,y,z);scene.add(mesh);return mesh;
+}
+const take=!!get('take');
+const state=get('state','stand'), bed=['lie','situp','sit_bed','uncovered'].includes(state);
+box(0,bed?-.25:-.04,0,9,.08,8,0x4c3f34);
+box(0,1.7,-1.54,16,3.4,.08,0x4c4943);
+box(0,.103,-1.454,16,.206,.074,0x30261d,.008);
+box(0,.22,-1.458,16,.04,.055,0x493c33,.008);
+if(bed){
+ box(-.2,-.09,0,1.6,.18,2.05,0x9a8e77,.056);
+ box(0,.015,-.65,.73,.12,.53,0xd7cabb,.064);
+}
+if(state==='chair'){
+ box(0,.43,0,.44,.06,.45,0x50331f);
+ box(0,.685,-.24,.44,.52,.045,0x50331f);
+ for(let i of [-1,1])for(let j of [-1,1])box(i*.18,.21,j*.18,.04,.43,.04,0x50331f);
+}
+scene.add(new T.HemisphereLight(0xc4d6ee,0x907460,bed?.5:.32));
+function spot(x,y,z,tx,ty,tz,color,power,angle,shadow=true){
+ const l=new T.SpotLight(color,power,8,angle,.65);
+ l.position.set(x,y,z);l.target.position.set(tx,ty,tz);scene.add(l,l.target);
+ l.castShadow=shadow;l.shadow.mapSize.set(2048,2048);l.shadow.camera.near=.03;l.shadow.camera.far=5;
+ l.shadow.bias=-.00017;l.shadow.normalBias=.0019;l.shadow.radius=2;
+}
+if(bed){
+ spot(.57,.59,-.77,0,.21,-.57,0xffb364,1.35,1.32);
+ spot(-1.45,1.52,.73,0,.27,-.42,0x9abef4,3.4,1.32,false);
+ spot(.94,1.37,1.56,0,.27,-.42,0xffcca4,1.89,1.28,false);
+}else{
+ if(take)spot(-1.24,1.93,2.92,0,1.23,1.29,0xffcaa6,5.69,1.24);
+ else spot(-.97,1.94,1.04,0,1.06,.09,0xffcf9d,4.81,1.24);
+ spot(.5,.54,.94,0,.27,.15,0xffc599,.61,1.24,false);
+ spot(.74,1.85,-1.05,0,1.11,.04,0x9ac1ff,5.4,1.2);
+ // A static contact pad for the floor of this empty test stage only.
+ const pad=document.createElement('canvas');pad.width=pad.height=128;
+ const cx=pad.getContext('2d');let grad=cx.createRadialGradient(64,64,1,64,64,64);
+ grad.addColorStop(0,'rgba(0,0,0,.89)');grad.addColorStop(.5,'rgba(0,0,0,.68)');grad.addColorStop(1,'rgba(0,0,0,0)');
+ cx.fillStyle=grad;cx.fillRect(0,0,128,128);
+ const contact=new T.Mesh(new T.PlaneGeometry(.93,1.06),new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,depthWrite:false}));
+ contact.name='stage_contact';contact.rotation.x=-Math.PI/2;contact.position.set(0,.0003,-.053);scene.add(contact);
+}
+async function soundtrack(){
+ // The review only. Gameplay events and spatial playback belong to SOUND.
+ const bus=new AudioContext(),master=bus.createGain();master.connect(bus.destination);
+ const files=['her_step_wood_1','her_step_wood_2','her_step_wood_3','her_step_wood_4','her_drag','her_breath_far','her_breath_ear_l'];
+ const wav=await Promise.all(files.map(async f=>bus.decodeAudioData(await (await fetch('../../assets/sound/'+f+'.ogg')).arrayBuffer())));
+ return ()=>{
+   bus.resume();const t0=bus.currentTime;
+   function cue(i,t,gain,fade=0){
+     const s=bus.createBufferSource(),vol=bus.createGain();s.buffer=wav[i];s.connect(vol);vol.connect(master);
+     vol.gain.value=gain;
+     s.start(t0+t);
+     if(fade){vol.gain.setValueAtTime(gain,t0+t+fade-.21);vol.gain.linearRampToValueAtTime(0,t0+t+fade);s.stop(t0+t+fade+.03)}
+   }
+   for(let i=0;i<6;i++)cue(i%4,.27+i*.72,.13+.034*i);
+   cue(4,.19,.15,3.93);cue(5,1.62,.34);cue(6,6.44,.19,1.09);
+ };
+}
+const body=window.body=init({scene}),dist=+get('d',3),animate=get('animate','0')==='1';
+window.__ready=(async()=>{
+ await body.ready;
+ body.play(state,{pos:[0,0,0],yaw:+get('yaw',0),fade:0});
+ if(!animate)body.set({sit:+get('sit',state==='sit_bed'?1:0),phase:+get('phase',0),breath:+get('breath',.72),turn:+get('turn',0),reach:state==='reach'?1:0});
+ if(get("eyes")!==null&&get("eyes")!==undefined) body.eyes(+get('eyes'));
+ if(get('penny'))body.penny(1,true);
+ if(bed){
+   cam.position.set(dist*.58,.317+dist*.74,-.651+dist*.354);cam.lookAt(0,.29,dist<.7?-.65:-.08);
+ }else{
+   cam.position.set(.09*dist,dist>2?1.35:1.48,dist+.165);cam.lookAt(0,dist>2?.8:1.401,.14);
+ }
+ if(get('eye')){cam.position.fromArray(get('eye').split(',').map(Number));cam.lookAt(...get('to').split(',').map(Number))}
+ let t=0,prev,rolling=!take;
+ const playSound=take?await soundtrack():null;
+ window.roll=()=>{t=0;rolling=true;playSound?.()};
+ function draw(ms){
+  requestAnimationFrame(draw);let dt=(ms-(prev??ms))/1e3;prev=ms;
+  if(animate&&rolling){
+   t+=Math.min(.065,dt);
+   if(take){
+    const d=Math.max(0,t-.27),q=Math.min(d/3.6,1),s=q*q*(3-2*q),hold=Math.min(1,Math.max(0,(t-3.87)/1.34));
+    if(d>=3.6&&body.state==='walk')body.play('stand',{fade:.32});
+    body.setSpeed(d>0?.5833:0);body.root.position.z=2.1*q;
+    scene.getObjectByName('stage_contact').position.z=body.root.position.z-.053;
+    cam.position.set(.184+.053*s-.142*hold,1.425+.04*s,3.38-.316*s-.383*hold);
+    cam.lookAt(0,.827+s*.583,body.root.position.z+.146);
+    cam.fov=35+q*9;cam.updateProjectionMatrix();
+    const inhale=(at,len)=>Math.exp(-(((t-at)/len)**2));
+    body.set({turn:.207*Math.min(1,Math.max(0,(t-4.2)/1.25)),breath:.68*inhale(1.11,.55)+.59*inhale(3.43,.48)+inhale(5.01,.47)+.92*inhale(6.87,.43)});
+   }
+   body.update(dt);
+  }
+  renderer.render(scene,cam);
+ }
+ requestAnimationFrame(draw);
+})();
+</script></html>

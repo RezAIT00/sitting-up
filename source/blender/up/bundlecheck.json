@@ -1,0 +1,30 @@
+[
+  {
+    "room": "hall",
+    "size": "1120x630",
+    "out": "review/UP/stack.png",
+    "chapter": 2,
+    "wait": 0.1,
+    "js": "(()=>{const c=__game.ctx;c.story.state.sheets=true;c.hands.hold('sheets');c.cloth.update(.016);return (()=>{const c=__game.ctx,a=c.camera.getObjectByName('hand_linen');return [c.hands.held,c.hands.action,c.camera.fov,c.camera.layers.mask,a?.visible,a?.position.toArray(),a?.children.map((b)=>[b.visible,b.layers.mask,b.geometry.boundingSphere?.radius]),c.story.state.mirrors,c.errors]})()})()",
+    "after": "(()=>{const c=__game.ctx,a=c.camera.getObjectByName('hand_linen');return [c.hands.held,c.hands.action,c.camera.fov,c.camera.layers.mask,a?.visible,a?.position.toArray(),a?.children.map((b)=>[b.visible,b.layers.mask,b.geometry.boundingSphere?.radius]),c.story.state.mirrors,c.errors]})()"
+  },
+  {
+    "room": "hall",
+    "size": "1120x630",
+    "out": "review/UP/stack-motion.png",
+    "chapter": 2,
+    "wait": 0.2,
+    "play": [
+      {
+        "js": "__game.ctx.hands.hold('sheets')"
+      },
+      {
+        "wait": 0.3
+      },
+      {
+        "js": "(()=>{const c=__game.ctx,a=c.camera.getObjectByName('hand_linen');return [c.hands.held,c.hands.action,c.camera.fov,c.camera.layers.mask,a?.visible,a?.position.toArray(),a?.children.map((b)=>[b.visible,b.layers.mask,b.geometry.boundingSphere?.radius]),c.story.state.mirrors,c.errors]})()"
+      }
+    ],
+    "after": "(()=>{const c=__game.ctx,a=c.camera.getObjectByName('hand_linen');return [c.hands.held,c.hands.action,c.camera.fov,c.camera.layers.mask,a?.visible,a?.position.toArray(),a?.children.map((b)=>[b.visible,b.layers.mask,b.geometry.boundingSphere?.radius]),c.story.state.mirrors,c.errors]})()"
+  }
+]

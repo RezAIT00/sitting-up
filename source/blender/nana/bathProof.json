@@ -1,0 +1,9 @@
+[
+  {
+    "out": "review/nana/contact.png",
+    "chapter": 2,
+    "fresh": true,
+    "size": "2560x900",
+    "js": "await (await import('./src/nana/body-review.js')).cabinet(__game)"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "out": "review/nana/lids.png",
+    "fresh": true,
+    "chapter": 2,
+    "size": "3600x900",
+    "js": "await (await import('./src/nana/body-review.js')).eyes(__game)"
+  }
+]

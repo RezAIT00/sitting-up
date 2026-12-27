@@ -1,0 +1,62 @@
+[
+  {
+    "at": "5.42,0.75,1.62",
+    "yaw": 86,
+    "pitch": -8,
+    "fov": 66,
+    "size": "1440x900",
+    "out": "review/house/play_entrance.png",
+    "query": "new=1",
+    "wait": 1
+  },
+  {
+    "at": "4.951,2.574,3.923",
+    "yaw": 164,
+    "pitch": -11,
+    "fov": 42,
+    "size": "1440x900",
+    "out": "review/house/play_brass.png",
+    "query": "new=1",
+    "wait": 1
+  },
+  {
+    "at": "5.37,6.15,4.57",
+    "yaw": 269,
+    "pitch": -7,
+    "fov": 64,
+    "size": "1440x900",
+    "out": "review/house/play_landing.png",
+    "query": "new=1",
+    "wait": 1
+  },
+  {
+    "at": "5.001,0.806,1.249",
+    "yaw": 185,
+    "pitch": -5,
+    "fov": 38,
+    "size": "1440x900",
+    "out": "review/house/play_paper.png",
+    "query": "new=1",
+    "wait": 1
+  },
+  {
+    "at": "5.572,1.096,0.301",
+    "yaw": 87,
+    "pitch": -43,
+    "fov": 38,
+    "size": "1440x900",
+    "out": "review/house/play_oak.png",
+    "query": "new=1",
+    "wait": 1
+  },
+  {
+    "at": "4.24,2.55,4.57",
+    "yaw": 184,
+    "pitch": -12,
+    "fov": 63,
+    "size": "1440x900",
+    "out": "review/house/play_nana.png",
+    "query": "new=1",
+    "wait": 1
+  }
+]

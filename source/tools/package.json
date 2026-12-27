@@ -1,0 +1,1 @@
+{"name":"sitting-up-tools","private":true,"type":"module","description":"Look server, player robot and small helpers. Not part of the shipped game.","dependencies":{"playwright-core":"^1.66.1"}}

@@ -1,0 +1,23 @@
+[
+  {
+    "out": "review/nana/drape-3.png",
+    "size": "1440x900",
+    "chapter": 2,
+    "at": "4.177,1.742,4.46",
+    "yaw": 196,
+    "pitch": -12.2,
+    "fov": 36,
+    "js": "const c=__game.ctx;c.nana.setMode('still',{at:c.P(1.25,.895,2.95),yaw:16});c.nana.breath=0;void 0",
+    "fresh": true
+  },
+  {
+    "out": "review/nana/drape-1.png",
+    "size": "1440x900",
+    "chapter": 2,
+    "at": "2.248,3.61,4.49",
+    "yaw": 175,
+    "pitch": -7,
+    "fov": 41,
+    "js": "const c=__game.ctx;c.nana.setMode('still',{at:c.P(1.09,3.71,2.95),yaw:-5});c.nana.breath=.95;void 0"
+  }
+]

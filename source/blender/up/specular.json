@@ -1,0 +1,29 @@
+[
+  {
+    "room": "nana",
+    "chapter": 1,
+    "size": "960x540",
+    "at": "0.788,3.251,3.792",
+    "to": "0.71,3.239,3.608",
+    "fov": 15,
+    "out": "review/UP/play-pennies.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.966,4.173,3.945",
+    "to": "4.351,4.286,3.795",
+    "fov": 43,
+    "chapter": 1,
+    "size": "960x540",
+    "out": "review/UP/play-perfume.png"
+  },
+  {
+    "room": "nana",
+    "at": "0.901,3.358,3.886",
+    "to": "0.6,3.217,3.718",
+    "fov": 56,
+    "chapter": 1,
+    "size": "960x540",
+    "out": "review/UP/play-bedside.png"
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "out": "review/nana/phone.png",
+    "chapter": 2,
+    "size": "1440x900",
+    "at": "1.85,2.9,4.45",
+    "yaw": 178,
+    "pitch": -12,
+    "fov": 58,
+    "js": "const c=__game.ctx,h=c.hands;c.player.torch(false);h.reset();h.hold('phone');c.story.phone.draw();h.update(.63);void 0",
+    "fresh": true
+  },
+  {
+    "out": "review/nana/card.png",
+    "chapter": 2,
+    "size": "1440x900",
+    "at": "1.85,2.9,4.45",
+    "yaw": 178,
+    "pitch": -12,
+    "fov": 58,
+    "js": "const c=__game.ctx,h=c.hands;c.player.torch(false);h.reset();h.hold('card');h.update(.63);void 0"
+  },
+  {
+    "out": "review/nana/torch.png",
+    "chapter": 2,
+    "size": "1440x900",
+    "at": "1.85,2.9,4.45",
+    "yaw": 178,
+    "pitch": -12,
+    "fov": 58,
+    "js": "const c=__game.ctx,h=c.hands;c.player.torch(false);h.reset();c.player.torch(true);h.torch(true);h.update(.63);void 0"
+  }
+]

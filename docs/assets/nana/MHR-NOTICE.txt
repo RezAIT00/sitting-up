@@ -1,0 +1,8 @@
+SITTING UP uses modified data from Meta Momentum Human Rig (MHR)
+by Meta Platforms, Inc. and affiliates, Reality Labs
+https://github.com/facebookresearch/MHR
+Licensed under the Apache License, Version 2.0. See MHR-LICENSE.txt.
+
+Changes for SITTING UP include posed collision shapes, changes to the
+surface topology of the feet and toes, fitted hand geometry, and
+animation. Meta does not endorse this project.

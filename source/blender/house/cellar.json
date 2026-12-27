@@ -1,0 +1,56 @@
+[
+  {
+    "out": "review/house/play_gravity.png",
+    "at": "2.197,2.68,-.83",
+    "yaw": 129,
+    "pitch": -16,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "basement.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_shop.png",
+    "at": "4.048,1.701,-.83",
+    "yaw": 305,
+    "pitch": -23,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "basement.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_hearth.png",
+    "at": "1.806,4.147,-1.83",
+    "yaw": 166,
+    "pitch": -12,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9
+  },
+  {
+    "out": "review/house/play_chalk.png",
+    "at": "2.571,4.804,-1.876",
+    "yaw": 76,
+    "pitch": -3,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "basement.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_dark.png",
+    "at": "2.197,2.68,-.83",
+    "yaw": 129,
+    "pitch": -16,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9
+  }
+]

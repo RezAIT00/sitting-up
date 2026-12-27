@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>interface test</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas.bg{position:fixed;inset:0;width:100vw;height:100vh}</style>
+<canvas class="bg"></canvas>
+<script type="importmap">{"imports":{"three":"../../vendor/three/build/three.webgpu.js"}}</script>
+<script type="module">
+let up; window.__ready = new Promise((r) => (up = r));
+// every screen of the interface without the game:  ?s=menu|menu2|settings|keys|pause|chapters|warning|loading|play|ending|title|phone  &save=1 &both=1
+import { init } from './index.js'; import { RUTH } from '../game/texts.js';
+const q = new URLSearchParams(location.search), s = q.get('s') ?? 'menu', c = document.querySelector('canvas'); c.width = 1920; c.height = 1080;
+const g = c.getContext('2d'); function room(t) { g.fillStyle = '#17110c'; g.fillRect(0, 0, 1920, 1080); let r = g.createRadialGradient(1290, 330, 20, 1290, 420, 900); r.addColorStop(0, '#ffdca0'); r.addColorStop(.05, '#c98d4a'); r.addColorStop(.3, '#6b4527'); r.addColorStop(1, 'rgba(20,14,10,0)'); g.fillStyle = r; g.fillRect(0, 0, 1920, 1080); g.fillStyle = '#0e0a07'; g.fillRect(0, 820, 1920, 260); g.fillStyle = 'rgba(190,120,60,.18)'; g.fillRect(900 + Math.sin(t) * 40, 840, 700, 120); g.strokeStyle = '#2b1d13'; g.lineWidth = 14; g.strokeRect(520, 240, 300, 580); }
+const L = {}, events = { on(n, f) { (L[n] ??= []).push(f); }, emit(n, d) { L[n]?.forEach((f) => f(d)); } };
+const v = { quality: 'high', resolution: 1, fov: 58, sensitivity: 1, invertY: false, volume: .8, volumeVoice: 1, volumeEffects: 1, subtitles: true, reducedFlashing: false, reducedLoudness: false, headSway: 1, gamepad: true, endings: { sit: !!q.get('both') || q.get('one') === '1', show: !!q.get('both') }, bindings: { forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], use: ['KeyE', 'Mouse0'], run: ['ShiftLeft', 'ShiftRight'], light: ['KeyF', 'Mouse2'], card: ['Tab', 'KeyC'], phone: ['KeyT'], pause: ['Escape'], clip: ['KeyV'] } };
+let ac, dest; const audio = {}; if (s === 'clip') { ac = new AudioContext(); dest = ac.createMediaStreamDestination(); const o = ac.createOscillator(), a = ac.createGain(); a.gain.value = .15; o.connect(a); a.connect(dest); a.connect(ac.destination); o.start(); setInterval(() => (o.frequency.value = o.frequency.value > 400 ? 330 : 440), 500); audio.stream = dest.stream; }
+const ctx = { flags: { clip: true }, events, audio, settings: { get: (k) => v[k], all: () => v, set(k, x) { v[k] = x; events.emit('settings', { key: k, value: x }); } }, engine: { renderer: { domElement: c } }, game: { saves: () => q.get('save') ? { chapter: 3, at: Date.now() - 23 * 60000, reached: 5 } : null, running: true, log: [] } };
+for (const f of ['start', 'resume', 'pause', 'toMenu', 'mode']) ctx.game[f] = (...a) => ctx.game.log.push([f, ...a]);
+const ui = await init(ctx); window.ui = ui; window.ctx = ctx;
+const loop = () => { room(performance.now() / 1000); ui.clip.frame(); ui.update(1 / 60); requestAnimationFrame(loop); }; loop();
+const key = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, cancelable: true })); window.key = key; const wait = (t) => new Promise((r) => setTimeout(r, t * 1000));
+if (s === 'menu') ui.menu(true); if (s === 'credits') { ui.menu(true); key('ArrowUp'); key('Enter'); if (q.get('down')) setTimeout(() => document.querySelector('.cred .scroll').scrollTo(0, +q.get('down')), 400); } if (s === 'pause') ui.pause(true); if (s === 'settings') { ui.menu(true); ui.settings(); key('ArrowDown'); } if (s === 'keys') { ui.menu(true); ui.settings(); for (let i = 0; i < 12; i++) key('ArrowDown'); key('Enter'); key('ArrowDown'); } if (s === 'chapters') { ui.menu(true); key('ArrowDown'); key('ArrowDown'); key('Enter'); }
+if (s === 'warning') ui.warning(); if (s === 'loading') { ui.loading(0); await wait(4.5); ui.loading(.62); await wait(1.5); } if (s === 'play') { ui.dot({ word: 'Cover', hold: .62, hot: true }); ui.subtitle('I can see the light on upstairs. Who’s that up there with you?', { who: 'Nana', seconds: 30 }); ui.hint('move'); }
+if (s === 'ending') ui.ending(q.get('id') ?? 'sit'); if (s === 'title') ui.title(30);
+if (s === 'phone') { const p = document.createElement('canvas'); p.style.cssText = 'position:fixed;left:50%;top:50%;height:98vh;transform:translate(-50%,-50%);z-index:30'; document.body.append(p); const n = +(q.get('n') ?? 1); ui.phoneScreen(p, { messages: Object.keys(RUTH).slice(0, n).flatMap((key) => RUTH[key].map((text) => ({ from: 'Aunt Ruth', text, key }))) }); }
+await wait(+(q.get('w') ?? 1.2)); up();
+</script></html>

@@ -1,0 +1,12 @@
+[
+  {
+    "out": "review/nana/bath-out.png",
+    "size": "1440x900",
+    "chapter": 2,
+    "at": "5.51,8,4.57",
+    "yaw": 180,
+    "pitch": -3,
+    "fov": 51,
+    "js": "const c=__game.ctx;c.lights.set('bath','lamps',1);c.lights.snap();c.cloth.cover('bath',1);c.cloth.pressPose('bath',{press:1,mouth:.96});void 0"
+  }
+]

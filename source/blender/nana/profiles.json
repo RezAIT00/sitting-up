@@ -1,0 +1,13 @@
+[
+  {
+    "out": "review/nana/resting.png",
+    "size": "1440x900",
+    "chapter": 2,
+    "at": ".814,2.342,4.047",
+    "yaw": 174,
+    "pitch": -68,
+    "fov": 54,
+    "js": "const c=__game.ctx;c.body.face(1);c.body.eyes(.31);void 0",
+    "fresh": true
+  }
+]

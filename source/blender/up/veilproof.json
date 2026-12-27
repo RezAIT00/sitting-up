@@ -1,0 +1,89 @@
+[
+  {
+    "room": "hall",
+    "at": "6.617,1.921,1.321",
+    "to": "6.48,.27,1.149",
+    "fov": 77,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/hall-drape.png"
+  },
+  {
+    "room": "hall",
+    "at": "6.788,.67,1.967",
+    "to": "6.78,.359,1.953",
+    "fov": 59,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/hall-pin.png"
+  },
+  {
+    "room": "living",
+    "at": "2.121,3.408,1.616",
+    "to": ".62,3.2,1.716",
+    "fov": 55,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/mantel-drape.png"
+  },
+  {
+    "room": "sewing",
+    "at": "3.001,8.14,4.321",
+    "to": "3.95,9.4,3.93",
+    "fov": 67,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/cheval-drape.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.388,3.869,4.312",
+    "to": "4.52,3.95,4.117",
+    "fov": 58,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/vanity-drape.png"
+  },
+  {
+    "room": "hall",
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.story.state.sheets=true;c.hands.hold('sheets');return c.errors})()",
+    "wait": 1.2,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/bundle-held.png"
+  },
+  {
+    "room": "basement",
+    "at": "4.278,2.463,-.571",
+    "to": "3.9,2.476,-.555",
+    "fov": 59,
+    "chapter": 5,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash-pegs.png"
+  },
+  {
+    "room": "basement",
+    "at": "5.007,1.066,-1.645",
+    "to": "3.94,1.86,-1.748",
+    "fov": 71,
+    "chapter": 5,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.laundry.feet(2);c.cloth.laundry.push(c.P(3.7,1.82,-1.44),.95);return c.errors})()",
+    "wait": 0.15,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash-feet.png"
+  }
+]

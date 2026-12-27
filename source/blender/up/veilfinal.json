@@ -1,0 +1,69 @@
+[
+  {
+    "room": "living",
+    "at": "2.121,3.408,1.616",
+    "to": ".62,3.2,1.716",
+    "fov": 55,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/mantel-drape.png"
+  },
+  {
+    "room": "hall",
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.story.state.sheets=true;c.hands.hold('sheets');c.cloth.update(.016);return c.errors})()",
+    "wait": 0.75,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/bundle-real.png"
+  },
+  {
+    "room": "hall",
+    "at": "6.43,1.94,1.56",
+    "to": "6.48,.28,1.18",
+    "fov": 67,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.story.state.sheets=true;c.hands.hold('sheets');return c.errors})()",
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/bundle-hall.png"
+  },
+  {
+    "room": "hall",
+    "at": "6.39,1.69,1.53",
+    "to": "6.48,.3,1.36",
+    "fov": 73,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.cover('hall',.47);return c.errors})()",
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/press-half.png"
+  },
+  {
+    "room": "basement",
+    "at": "4.261,2.37,-.584",
+    "to": "3.84,2.52,-.532",
+    "fov": 55,
+    "chapter": 5,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash-mark.png"
+  },
+  {
+    "room": "basement",
+    "at": "4.85,2.535,-1.32",
+    "to": "3.88,1.86,-1.58",
+    "fov": 72,
+    "chapter": 5,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.laundry.feet(2);c.cloth.laundry.push(c.P(3.76,1.81,-1.41),1);return c.errors})()",
+    "wait": 0.13,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash-touch.png"
+  }
+]

@@ -1,0 +1,1020 @@
+{
+ "units": "m",
+ "axes": "Blender: +X east, +Y north, +Z up. three.js = (x, z, -y)",
+ "eye": 1.62,
+ "outer": [
+  0,
+  0,
+  7.2,
+  10.2
+ ],
+ "levels": {
+  "basement": -2.45,
+  "ground": 0.0,
+  "upper": 2.95
+ },
+ "rooms": {
+  "hall": {
+   "floor": "ground",
+   "z": 0.0,
+   "h": 2.65,
+   "rect": [
+    4.7,
+    0.25,
+    6.95,
+    6.6
+   ],
+   "owner": "DOWN"
+  },
+  "living": {
+   "floor": "ground",
+   "z": 0.0,
+   "h": 2.65,
+   "rect": [
+    0.25,
+    0.25,
+    4.56,
+    5.1
+   ],
+   "owner": "DOWN"
+  },
+  "kitchen": {
+   "floor": "ground",
+   "z": 0.0,
+   "h": 2.65,
+   "rect": [
+    0.25,
+    5.24,
+    4.56,
+    9.95
+   ],
+   "owner": "DOWN"
+  },
+  "mudroom": {
+   "floor": "ground",
+   "z": 0.0,
+   "h": 2.65,
+   "rect": [
+    4.7,
+    6.74,
+    6.95,
+    9.95
+   ],
+   "owner": "HOUSE"
+  },
+  "landing": {
+   "floor": "upper",
+   "z": 2.95,
+   "h": 2.5,
+   "rect": [
+    4.7,
+    1.7,
+    6.95,
+    6.6
+   ],
+   "owner": "UP",
+   "note": "open stairwell x 6.00-6.95, y 1.70-5.45; walkway x 4.70-6.00 with a balustrade along x=6.00"
+  },
+  "closet": {
+   "floor": "upper",
+   "z": 2.95,
+   "h": 2.5,
+   "rect": [
+    4.7,
+    0.25,
+    6.95,
+    1.56
+   ],
+   "owner": "UP",
+   "note": "linen closet"
+  },
+  "nana": {
+   "floor": "upper",
+   "z": 2.95,
+   "h": 2.5,
+   "rect": [
+    0.25,
+    0.25,
+    4.56,
+    5.1
+   ],
+   "owner": "UP",
+   "note": "Nana's bedroom"
+  },
+  "sewing": {
+   "floor": "upper",
+   "z": 2.95,
+   "h": 2.5,
+   "rect": [
+    0.25,
+    5.24,
+    4.56,
+    9.95
+   ],
+   "owner": "UP",
+   "note": "sewing room, where the player sleeps"
+  },
+  "bath": {
+   "floor": "upper",
+   "z": 2.95,
+   "h": 2.5,
+   "rect": [
+    4.7,
+    6.74,
+    6.95,
+    9.95
+   ],
+   "owner": "UP"
+  },
+  "basement": {
+   "floor": "basement",
+   "z": -2.45,
+   "h": 2.15,
+   "rect": [
+    0.25,
+    0.25,
+    6.95,
+    5.1
+   ],
+   "owner": "HOUSE",
+   "note": "stairs come down inside it along the east wall; a black crawl-space opening in the north wall, x 1.2-2.2, 0.5 m high, 0.9 m above the floor"
+  }
+ },
+ "doors": [
+  {
+   "id": "front",
+   "a": "hall",
+   "b": "outside",
+   "axis": "y",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    4.95,
+    5.9
+   ],
+   "top": 2.1,
+   "hinge": [
+    4.95
+   ],
+   "swing": "into hall",
+   "kind": "old oak front door, oval bevelled glass, brass letter slot and peephole"
+  },
+  {
+   "id": "living",
+   "a": "hall",
+   "b": "living",
+   "axis": "x",
+   "at": [
+    4.56,
+    4.7
+   ],
+   "span": [
+    2.6,
+    4.1
+   ],
+   "top": 2.2,
+   "kind": "cased opening, no door"
+  },
+  {
+   "id": "kitchen",
+   "a": "hall",
+   "b": "kitchen",
+   "axis": "x",
+   "at": [
+    4.56,
+    4.7
+   ],
+   "span": [
+    5.7,
+    6.5
+   ],
+   "top": 2.05,
+   "hinge": [
+    6.5
+   ],
+   "swing": "into kitchen",
+   "kind": "painted panel door, glass knob"
+  },
+  {
+   "id": "mudroom",
+   "a": "hall",
+   "b": "mudroom",
+   "axis": "y",
+   "at": [
+    6.6,
+    6.74
+   ],
+   "span": [
+    4.95,
+    5.75
+   ],
+   "top": 2.05,
+   "hinge": [
+    4.95
+   ],
+   "swing": "into mudroom",
+   "kind": "painted panel door"
+  },
+  {
+   "id": "back",
+   "a": "mudroom",
+   "b": "outside",
+   "axis": "y",
+   "at": [
+    9.95,
+    10.2
+   ],
+   "span": [
+    5.4,
+    6.3
+   ],
+   "top": 2.05,
+   "hinge": [
+    6.3
+   ],
+   "swing": "into mudroom",
+   "kind": "back door, upper half glass, thin curtain, loose latch"
+  },
+  {
+   "id": "basement",
+   "a": "hall",
+   "b": "basement",
+   "axis": "y",
+   "at": [
+    5.45,
+    5.59
+   ],
+   "span": [
+    6.05,
+    6.8
+   ],
+   "top": 2.0,
+   "hinge": [
+    6.8
+   ],
+   "swing": "into the back hall (north)",
+   "kind": "narrow plank door, slide bolt on the hall side"
+  },
+  {
+   "id": "nana",
+   "a": "landing",
+   "b": "nana",
+   "axis": "x",
+   "at": [
+    4.56,
+    4.7
+   ],
+   "span": [
+    1.95,
+    2.75
+   ],
+   "top": 2.05,
+   "hinge": [
+    1.95
+   ],
+   "swing": "into Nana's room",
+   "kind": "six-panel door, many coats of cream paint, crystal knob"
+  },
+  {
+   "id": "closet",
+   "a": "landing",
+   "b": "closet",
+   "axis": "y",
+   "at": [
+    1.56,
+    1.7
+   ],
+   "span": [
+    4.9,
+    5.6
+   ],
+   "top": 2.05,
+   "hinge": [
+    5.6
+   ],
+   "swing": "onto the landing",
+   "kind": "panel door"
+  },
+  {
+   "id": "sewing",
+   "a": "landing",
+   "b": "sewing",
+   "axis": "x",
+   "at": [
+    4.56,
+    4.7
+   ],
+   "span": [
+    5.7,
+    6.5
+   ],
+   "top": 2.05,
+   "hinge": [
+    6.5
+   ],
+   "swing": "into sewing room",
+   "kind": "panel door"
+  },
+  {
+   "id": "bath",
+   "a": "landing",
+   "b": "bath",
+   "axis": "y",
+   "at": [
+    6.6,
+    6.74
+   ],
+   "span": [
+    4.95,
+    5.7
+   ],
+   "top": 2.05,
+   "hinge": [
+    4.95
+   ],
+   "swing": "into bathroom",
+   "kind": "panel door, frosted upper pane"
+  }
+ ],
+ "windows": [
+  {
+   "id": "living_s",
+   "room": "living",
+   "axis": "y",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    1.3,
+    3.3
+   ],
+   "bottom": 0.65,
+   "top": 2.15,
+   "kind": "pair of double-hung sashes, sheer curtains, heavy drapes"
+  },
+  {
+   "id": "living_w",
+   "room": "living",
+   "axis": "x",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    0.7,
+    1.6
+   ],
+   "bottom": 0.65,
+   "top": 2.15,
+   "kind": "double-hung"
+  },
+  {
+   "id": "kitchen_n",
+   "room": "kitchen",
+   "axis": "y",
+   "at": [
+    9.95,
+    10.2
+   ],
+   "span": [
+    1.5,
+    2.9
+   ],
+   "bottom": 1.05,
+   "top": 2.1,
+   "kind": "over the sink, cafe curtain"
+  },
+  {
+   "id": "kitchen_w",
+   "room": "kitchen",
+   "axis": "x",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    6.2,
+    7.1
+   ],
+   "bottom": 0.9,
+   "top": 2.1,
+   "kind": "double-hung"
+  },
+  {
+   "id": "nana_s",
+   "room": "nana",
+   "axis": "y",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    1.3,
+    2.9
+   ],
+   "bottom": 0.6,
+   "top": 2.05,
+   "kind": "pair of double-hung sashes, lace; this is the window that opens at the end"
+  },
+  {
+   "id": "nana_w",
+   "room": "nana",
+   "axis": "x",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    3.9,
+    4.6
+   ],
+   "bottom": 0.75,
+   "top": 2.05,
+   "kind": "double-hung"
+  },
+  {
+   "id": "sewing_n",
+   "room": "sewing",
+   "axis": "y",
+   "at": [
+    9.95,
+    10.2
+   ],
+   "span": [
+    1.6,
+    2.9
+   ],
+   "bottom": 0.7,
+   "top": 2.05,
+   "kind": "double-hung"
+  },
+  {
+   "id": "bath_n",
+   "room": "bath",
+   "axis": "y",
+   "at": [
+    9.95,
+    10.2
+   ],
+   "span": [
+    5.5,
+    6.2
+   ],
+   "bottom": 1.1,
+   "top": 2.05,
+   "kind": "frosted"
+  },
+  {
+   "id": "stair_e",
+   "room": "landing",
+   "axis": "x",
+   "at": [
+    6.95,
+    7.2
+   ],
+   "span": [
+    3.0,
+    4.0
+   ],
+   "bottom": 0.75,
+   "top": 2.05,
+   "kind": "tall sash over the stairs, streetlight and moving branch shadows fall through it onto the steps"
+  },
+  {
+   "id": "base_w",
+   "room": "basement",
+   "axis": "x",
+   "at": [
+    0.0,
+    0.25
+   ],
+   "span": [
+    2.2,
+    2.9
+   ],
+   "bottom": 1.75,
+   "top": 2.1,
+   "kind": "shallow hopper window at ground level, half buried in snow"
+  }
+ ],
+ "stairs": [
+  {
+   "id": "main",
+   "x": [
+    6.0,
+    6.95
+   ],
+   "y_bottom": 1.7,
+   "y_top": 5.45,
+   "z0": 0.0,
+   "z1": 2.95,
+   "risers": 16,
+   "going": 0.25,
+   "note": "climbs north along the east wall. Walking DOWN you face the big hall mirror"
+  },
+  {
+   "id": "basement",
+   "x": [
+    6.05,
+    6.95
+   ],
+   "y_top": 5.3,
+   "y_bottom": 2.3,
+   "z0": -2.45,
+   "z1": 0.0,
+   "risers": 13,
+   "going": 0.25,
+   "note": "directly under the main stairs, descends south from the basement door; open wooden treads"
+  }
+ ],
+ "mirrors": [
+  {
+   "id": "hall",
+   "room": "hall",
+   "pos": [
+    6.48,
+    0.27,
+    1.1
+   ],
+   "size": [
+    0.78,
+    1.75
+   ],
+   "normal": [
+    0,
+    1,
+    0
+   ],
+   "note": "THE mirror. Full length, heavy old frame, foxed silver. South wall beside the front door, faces the stairs"
+  },
+  {
+   "id": "mantel",
+   "room": "living",
+   "pos": [
+    0.62,
+    3.2,
+    1.75
+   ],
+   "size": [
+    1.1,
+    0.75
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "note": "over the fireplace"
+  },
+  {
+   "id": "vanity",
+   "room": "nana",
+   "pos": [
+    4.52,
+    3.95,
+    1.25
+   ],
+   "size": [
+    1.05,
+    0.8
+   ],
+   "normal": [
+    -1,
+    0,
+    0
+   ],
+   "panels": 3,
+   "note": "three folding panels. The bed is behind you when you face it"
+  },
+  {
+   "id": "bath",
+   "room": "bath",
+   "pos": [
+    4.72,
+    8.0,
+    1.55
+   ],
+   "size": [
+    0.45,
+    0.6
+   ],
+   "normal": [
+    1,
+    0,
+    0
+   ],
+   "note": "medicine cabinet door, opens"
+  },
+  {
+   "id": "cheval",
+   "room": "sewing",
+   "pos": [
+    3.95,
+    9.4,
+    0.95
+   ],
+   "size": [
+    0.5,
+    1.45
+   ],
+   "normal": [
+    -0.707,
+    -0.707,
+    0
+   ],
+   "note": "tilting floor mirror in the corner"
+  },
+  {
+   "id": "basement",
+   "room": "basement",
+   "pos": [
+    0.55,
+    0.8,
+    0.8
+   ],
+   "size": [
+    0.7,
+    1.3
+   ],
+   "normal": [
+    0.8,
+    0.6,
+    0
+   ],
+   "note": "the one you missed: leans behind the shelves, cracked, not on the list until late"
+  }
+ ],
+ "clocks": [
+  {
+   "id": "grandfather",
+   "room": "hall",
+   "pos": [
+    4.95,
+    4.95,
+    0
+   ]
+  },
+  {
+   "id": "mantel",
+   "room": "living",
+   "pos": [
+    0.55,
+    3.2,
+    1.28
+   ]
+  },
+  {
+   "id": "kitchen",
+   "room": "kitchen",
+   "pos": [
+    2.4,
+    5.26,
+    1.95
+   ]
+  }
+ ],
+ "photos": [
+  {
+   "id": "p1",
+   "room": "living",
+   "where": "mantel, left end"
+  },
+  {
+   "id": "p2",
+   "room": "living",
+   "where": "on top of the TV"
+  },
+  {
+   "id": "p3",
+   "room": "living",
+   "where": "side table beside the armchair"
+  },
+  {
+   "id": "p4",
+   "room": "hall",
+   "where": "wall along the stairs, by step 5"
+  },
+  {
+   "id": "p5",
+   "room": "hall",
+   "where": "wall along the stairs, by step 11"
+  },
+  {
+   "id": "p6",
+   "room": "landing",
+   "where": "wall beside the sewing-room door"
+  },
+  {
+   "id": "p7",
+   "room": "nana",
+   "where": "bedside table"
+  }
+ ],
+ "furniture": [
+  {
+   "id": "bed",
+   "room": "nana",
+   "rect": [
+    0.35,
+    1.35,
+    2.4,
+    2.95
+   ],
+   "h": 0.62,
+   "note": "old double bed, headboard on the WEST wall, she lies with her head to the west, feet pointing at the door"
+  },
+  {
+   "id": "nightstand",
+   "room": "nana",
+   "rect": [
+    0.35,
+    3.02,
+    0.8,
+    3.45
+   ],
+   "h": 0.65,
+   "note": "candle, dish with the two pennies, photo p7, water glass with dentures, pill organiser"
+  },
+  {
+   "id": "vigil_chair",
+   "room": "nana",
+   "rect": [
+    1.35,
+    3.15,
+    1.95,
+    3.75
+   ],
+   "h": 0.95,
+   "note": "the chair you sit in, turned to the bed; checkpoint"
+  },
+  {
+   "id": "vanity",
+   "room": "nana",
+   "rect": [
+    4.05,
+    3.35,
+    4.56,
+    4.55
+   ],
+   "h": 0.76
+  },
+  {
+   "id": "wardrobe",
+   "room": "nana",
+   "rect": [
+    1.8,
+    4.5,
+    3.1,
+    5.1
+   ],
+   "h": 1.95
+  },
+  {
+   "id": "sofa",
+   "room": "living",
+   "rect": [
+    1.25,
+    0.75,
+    3.35,
+    1.65
+   ],
+   "h": 0.85,
+   "note": "floral, clear plastic cover, back to the front window"
+  },
+  {
+   "id": "armchair",
+   "room": "living",
+   "rect": [
+    3.3,
+    4.15,
+    4.15,
+    5.0
+   ],
+   "h": 1.0,
+   "note": "Nana's recliner, body-shaped hollow, crocheted blanket"
+  },
+  {
+   "id": "tv",
+   "room": "living",
+   "rect": [
+    1.3,
+    4.45,
+    2.1,
+    5.0
+   ],
+   "h": 1.05,
+   "note": "big CRT in a wooden cabinet, screen faces south"
+  },
+  {
+   "id": "fireplace",
+   "room": "living",
+   "rect": [
+    0.25,
+    2.45,
+    0.7,
+    3.95
+   ],
+   "h": 1.25
+  },
+  {
+   "id": "kitchen_table",
+   "room": "kitchen",
+   "rect": [
+    1.55,
+    6.6,
+    2.95,
+    7.6
+   ],
+   "h": 0.75,
+   "note": "four chairs; one is always slightly pulled out"
+  },
+  {
+   "id": "counter",
+   "room": "kitchen",
+   "rect": [
+    0.25,
+    9.33,
+    3.55,
+    9.95
+   ],
+   "h": 0.91,
+   "note": "sink under the window"
+  },
+  {
+   "id": "stove",
+   "room": "kitchen",
+   "rect": [
+    0.25,
+    8.4,
+    0.9,
+    9.16
+   ],
+   "h": 0.91
+  },
+  {
+   "id": "fridge",
+   "room": "kitchen",
+   "rect": [
+    3.75,
+    9.2,
+    4.52,
+    9.95
+   ],
+   "h": 1.7,
+   "note": "rounded old fridge; the card hangs on its door"
+  },
+  {
+   "id": "phone",
+   "room": "kitchen",
+   "rect": [
+    4.45,
+    7.55,
+    4.56,
+    7.8
+   ],
+   "h": 1.6,
+   "note": "yellow wall telephone with a long curled cord; answering machine on the small shelf under it"
+  },
+  {
+   "id": "bathtub",
+   "room": "bath",
+   "rect": [
+    6.15,
+    7.2,
+    6.95,
+    8.9
+   ],
+   "h": 0.6,
+   "note": "clawfoot, shower curtain on a ring"
+  },
+  {
+   "id": "sink",
+   "room": "bath",
+   "rect": [
+    4.7,
+    7.7,
+    5.2,
+    8.3
+   ],
+   "h": 0.85
+  },
+  {
+   "id": "toilet",
+   "room": "bath",
+   "rect": [
+    4.7,
+    8.8,
+    5.4,
+    9.3
+   ],
+   "h": 0.8
+  },
+  {
+   "id": "single_bed",
+   "room": "sewing",
+   "rect": [
+    0.3,
+    8.0,
+    1.25,
+    9.9
+   ],
+   "h": 0.55
+  },
+  {
+   "id": "sewing_table",
+   "room": "sewing",
+   "rect": [
+    1.7,
+    9.25,
+    2.85,
+    9.9
+   ],
+   "h": 0.76
+  },
+  {
+   "id": "dress_form",
+   "room": "sewing",
+   "rect": [
+    2.9,
+    5.32,
+    3.4,
+    5.82
+   ],
+   "h": 1.55,
+   "note": "dressmaker dummy under a white sheet"
+  },
+  {
+   "id": "furnace",
+   "room": "basement",
+   "rect": [
+    0.4,
+    3.7,
+    1.5,
+    4.8
+   ],
+   "h": 1.9,
+   "note": "old converted boiler, fire visible through a slot"
+  },
+  {
+   "id": "fusebox",
+   "room": "basement",
+   "rect": [
+    2.7,
+    0.25,
+    3.2,
+    0.4
+   ],
+   "h": 1.7,
+   "note": "south wall, ten breakers; working at it your back is to the whole room"
+  },
+  {
+   "id": "laundry_lines",
+   "room": "basement",
+   "rect": [
+    2.2,
+    1.2,
+    5.6,
+    4.4
+   ],
+   "h": 2.0,
+   "note": "three lines of hanging white bed sheets between the stairs and the fuse box"
+  },
+  {
+   "id": "washer",
+   "room": "mudroom",
+   "rect": [
+    4.7,
+    7.6,
+    5.35,
+    8.9
+   ],
+   "h": 0.9,
+   "note": "washer and dryer"
+  },
+  {
+   "id": "coat_hooks",
+   "room": "mudroom",
+   "rect": [
+    6.7,
+    7.1,
+    6.95,
+    8.6
+   ],
+   "h": 1.8,
+   "note": "coats and a hat that look like a person"
+  }
+ ],
+ "start": {
+  "room": "hall",
+  "pos": [
+   5.42,
+   0.75,
+   0
+  ],
+  "yaw_deg": 90,
+  "note": "just inside the front door, facing north. yaw 0 = +X, counter-clockwise"
+ }
+}

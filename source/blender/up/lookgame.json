@@ -1,0 +1,88 @@
+[
+  {
+    "room": "nana",
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "at": "0.788,3.251,3.792",
+    "to": "0.71,3.239,3.608",
+    "fov": 15,
+    "out": "review/UP/game-copper.png"
+  },
+  {
+    "room": "nana",
+    "at": "0.697,3.015,3.744",
+    "to": "0.436,3.107,3.655",
+    "fov": 26,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-glass.png"
+  },
+  {
+    "room": "nana",
+    "at": "0.821,3.315,3.865",
+    "to": "0.603,3.217,3.707",
+    "fov": 54,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-table.png"
+  },
+  {
+    "room": "nana",
+    "at": "0.761,3.225,4.113",
+    "to": "0.565,3.111,3.906",
+    "fov": 31,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-wick.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.651,3.794,4.422",
+    "to": "0.82,2.199,3.921",
+    "fov": 58,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-whole.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.986,4.297,3.916",
+    "to": "4.351,4.296,3.777",
+    "fov": 43,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-dresser.png"
+  },
+  {
+    "room": "closet",
+    "at": "5.237,0.974,4.47",
+    "to": "5.093,0.709,4.372",
+    "fov": 45,
+    "chapter": 3,
+    "query": "new=1",
+    "size": "960x540",
+    "out": "review/UP/game-press.png"
+  },
+  {
+    "chapter": 1,
+    "query": "new=1",
+    "size": "960x540",
+    "wait": 0.24,
+    "out": "review/UP/game-card.png",
+    "js": "(async()=>{const G=__game,c=G.ctx;G.teleport('phone');c.story.state.card=true;c.story.state.back=false;c.story.showCard(true,0);await G.run(1);return [c.story.cardUp,c.hands.held]})()"
+  },
+  {
+    "chapter": 1,
+    "query": "new=1",
+    "size": "960x540",
+    "wait": 0.24,
+    "out": "review/UP/game-warning.png",
+    "js": "(async()=>{const G=__game,c=G.ctx;G.teleport('phone');c.story.state.card=true;c.story.state.back=true;c.story.showCard(true,1);await G.run(1);return [c.story.cardUp,c.hands.held]})()"
+  }
+]

@@ -1,0 +1,480 @@
+{
+ "_": "LIGHT's desk: colour (linear), strength (W), per layer, per lamp. White matt surface = 1.0 is white on the photo at exposure 0. 9 W at 2 m gives 0.06.",
+ "layers": {
+  "lamps": {
+   "type": "point",
+   "color": [
+    1.0,
+    0.58,
+    0.27
+   ],
+   "power": 8,
+   "radius": 0.03,
+   "mains": true,
+   "glow": 14
+  },
+  "tv": {
+   "type": "area",
+   "color": [
+    0.4,
+    0.62,
+    1.0
+   ],
+   "power": 4.5,
+   "dir": [
+    0,
+    -1,
+    0
+   ],
+   "mains": true,
+   "glow": 1.6
+  },
+  "candle": {
+   "type": "flame",
+   "color": [
+    1.0,
+    0.44,
+    0.13
+   ],
+   "power": 1.5,
+   "radius": 0.008,
+   "glow": 18
+  },
+  "furnace": {
+   "type": "area",
+   "color": [
+    1.0,
+    0.27,
+    0.05
+   ],
+   "power": 4,
+   "dir": [
+    1,
+    0,
+    0
+   ],
+   "glow": 5
+  },
+  "fridge": {
+   "type": "point",
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ],
+   "power": 3,
+   "radius": 0.02,
+   "mains": true,
+   "glow": 10
+  }
+ },
+ "lamps": {
+  "hall.lamps.1": {
+   "power": 7.5,
+   "color": [
+    1.0,
+    0.6,
+    0.29
+   ]
+  },
+  "living.lamps.2": {
+   "power": 7,
+   "color": [
+    1.0,
+    0.55,
+    0.24
+   ]
+  },
+  "living.lamps.4": {
+   "power": 3,
+   "color": [
+    1.0,
+    0.5,
+    0.2
+   ]
+  },
+  "kitchen.lamps.3": {
+   "power": 11,
+   "color": [
+    1.0,
+    0.66,
+    0.36
+   ]
+  },
+  "landing.lamps.1": {
+   "power": 2.2,
+   "color": [
+    1.0,
+    0.52,
+    0.21
+   ]
+  },
+  "landing.lamps.2": {
+   "power": 0.35,
+   "color": [
+    1.0,
+    0.46,
+    0.15
+   ],
+   "radius": 0.02
+  },
+  "closet.lamps": {
+   "power": 5,
+   "color": [
+    1.0,
+    0.64,
+    0.33
+   ]
+  },
+  "bath.lamps": {
+   "type": "tube",
+   "dir": [
+    1,
+    0,
+    0
+   ],
+   "power": 9,
+   "color": [
+    0.8,
+    1.0,
+    0.78
+   ],
+   "glow": 9
+  },
+  "sewing.lamps.1": {
+   "power": 5,
+   "color": [
+    1.0,
+    0.6,
+    0.29
+   ]
+  },
+  "mudroom.lamps": {
+   "power": 4.5,
+   "color": [
+    1.0,
+    0.62,
+    0.31
+   ]
+  },
+  "basement.lamps": {
+   "power": 5.5,
+   "color": [
+    1.0,
+    0.6,
+    0.28
+   ]
+  }
+ },
+ "outside": {
+  "night": {
+   "world": [
+    [
+     0.0,
+     [
+      0.03,
+      0.042,
+      0.066
+     ]
+    ],
+    [
+     0.2,
+     [
+      0.06,
+      0.085,
+      0.13
+     ]
+    ],
+    [
+     0.5,
+     [
+      0.034,
+      0.05,
+      0.085
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.016,
+      0.026,
+      0.052
+     ]
+    ]
+   ],
+   "lights": [
+    {
+     "type": "point",
+     "pos": [
+      11.0,
+      2.75,
+      5.4
+     ],
+     "color": [
+      0.72,
+      0.96,
+      1.0
+     ],
+     "power": 95,
+     "radius": 0.1
+    }
+   ]
+  },
+  "arc": {
+   "rooms": [
+    "hall",
+    "landing",
+    "nana",
+    "outside"
+   ],
+   "world": [
+    [
+     0.0,
+     [
+      0.05,
+      0.1,
+      0.11
+     ]
+    ],
+    [
+     0.3,
+     [
+      0.1,
+      0.21,
+      0.22
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.03,
+      0.07,
+      0.08
+     ]
+    ]
+   ],
+   "lights": [
+    {
+     "type": "point",
+     "pos": [
+      24.0,
+      1.2,
+      9.5
+     ],
+     "color": [
+      0.5,
+      1.0,
+      0.96
+     ],
+     "power": 9000,
+     "radius": 0.25
+    }
+   ]
+  },
+  "dawn": {
+   "rooms": [
+    "hall",
+    "landing",
+    "nana",
+    "outside",
+    "kitchen",
+    "living",
+    "sewing",
+    "bath",
+    "basement", "mudroom"
+   ],
+   "world": [
+    [
+     0.0,
+     [
+      0.3,
+      0.33,
+      0.42
+     ]
+    ],
+    [
+     0.17,
+     [
+      0.62,
+      0.52,
+      0.5
+     ]
+    ],
+    [
+     0.3,
+     [
+      0.42,
+      0.46,
+      0.58
+     ]
+    ],
+    [
+     1.0,
+     [
+      0.13,
+      0.21,
+      0.4
+     ]
+    ]
+   ],
+   "lights": [
+    {
+     "_": "a film lamp behind the glass of the front door: without it the hall has almost no sky",
+     "rooms": [
+      "hall"
+     ],
+     "type": "area",
+     "pos": [
+      5.425,
+      0.3,
+      1.45
+     ],
+     "dir": [
+      0,
+      1,
+      -0.12
+     ],
+     "size": [
+      0.5,
+      0.8
+     ],
+     "color": [
+      0.72,
+      0.85,
+      1.0
+     ],
+     "power": 1.2
+    },
+    {
+     "_": "the tall window over the stairs",
+     "rooms": [
+      "hall",
+      "landing"
+     ],
+     "type": "area",
+     "pos": [
+      6.92,
+      3.5,
+      4.35
+     ],
+     "dir": [
+      -1,
+      0,
+      -0.5
+     ],
+     "size": [
+      1.0,
+      1.3
+     ],
+     "color": [
+      0.7,
+      0.84,
+      1.0
+     ],
+     "power": 2.5
+    },
+    {
+     "_": "what the living room gives through its wide opening",
+     "rooms": [
+      "hall"
+     ],
+     "type": "area",
+     "pos": [
+      4.5,
+      3.35,
+      1.25
+     ],
+     "dir": [
+      1,
+      0,
+      -0.1
+     ],
+     "size": [
+      1.4,
+      1.8
+     ],
+     "color": [
+      1.0,
+      0.9,
+      0.78
+     ],
+     "power": 1.2
+    }
+   ]
+  },
+  "gold": {
+   "rooms": [
+    "hall",
+    "landing",
+    "nana",
+    "outside",
+    "living"
+   ],
+   "world": null,
+   "lights": [
+    {
+     "type": "sun",
+     "dir": [
+      -0.64,
+      0.77,
+      -0.17
+     ],
+     "color": [
+      1.0,
+      0.58,
+      0.27
+     ],
+     "power": 4.5,
+     "angle": 1.2
+    }
+   ]
+  }
+ },
+ "open_doors": {},
+ "rooms": {
+  "proof": {
+   "box": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     3,
+     4,
+     2.5
+    ]
+   ],
+   "layers": [
+    "night"
+   ],
+   "windows": [
+    {
+     "id": "w",
+     "room": "proof",
+     "axis": "x",
+     "at": [
+      -0.2,
+      0.0
+     ],
+     "span": [
+      1.4,
+      2.4
+     ],
+     "bottom": 0.9,
+     "top": 2.1
+    }
+   ]
+  },
+  "outside": {
+   "probe_step": 8
+  },
+  "hall": {
+   "drop": [
+    "via_mudroom",
+    "via_basement",
+    "via_basement_furnace"
+   ]
+  }
+ }
+}

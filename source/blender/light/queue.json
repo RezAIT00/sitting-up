@@ -1,0 +1,39 @@
+{
+ "_": "Order and times of the bakes. 'windows': at this time the published files are copied and only the copies are baked. 'draft': rooms baked as drafts until the card is ours; then ('final', by itself) all rooms in 'order'. ready_after_min: a file that old is made ready for the final bake ahead of time. pause: true stops everything after the current turn. hold: room -> latest time; it waits for 'python tools/bake.py go <room>'. look_first: a final waits for 'live <room>' until somebody looked at a picture.",
+ "order": [
+  "nana",
+  "hall",
+  "landing",
+  "kitchen",
+  "bath",
+  "living",
+  "sewing",
+  "closet",
+  "basement",
+  "mudroom",
+  "outside"
+ ],
+ "windows": [
+  {
+   "name": "start",
+   "at": "2026-12-26T22:00"
+  },
+  {
+   "name": "draft",
+   "at": "2026-12-26T22:40"
+  }
+ ],
+ "pause": false,
+ "draft": [],
+ "ready_after_min": 3,
+ "quick": [],
+ "hold": {
+  "bath": "09:30",
+  "living": "09:30",
+  "sewing": "09:30",
+  "closet": "09:30",
+  "mudroom": "10:30",
+  "outside": "10:30"
+ },
+ "look_first": true
+}

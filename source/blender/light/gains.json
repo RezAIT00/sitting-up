@@ -1,0 +1,107 @@
+{
+ "_": "Live desk: factor per light source AFTER the bake (light is linear). '<room>:<layer>' wins over '<source room>.<layer>' wins over '<layer>'. Change it, run 'python tools/bake.py develop <room>' (seconds). Door light follows its source by itself. A list of three = colour factor.",
+ "hall.lamps": 6.0,
+ "living.lamps": 2.5,
+ "kitchen.lamps": 2.0,
+ "landing.lamps": 3.5,
+ "closet.lamps": 2.0,
+ "bath.lamps": 1.0,
+ "sewing.lamps": 2.5,
+ "mudroom.lamps": 2.0,
+ "basement.lamps": 2.0,
+ "living.tv": 2.0,
+ "nana.candle": 3.0,
+ "basement.furnace": 3.5,
+ "basement:night": [
+  10.0,
+  9.0,
+  7.7
+ ],
+ "mudroom:night": [
+  16.0,
+  14.5,
+  12.5
+ ],
+ "bath:night": [
+  12.0,
+  11.0,
+  9.4
+ ],
+ "kitchen.fridge": 1.0,
+ "night": [
+  2.35,
+  2.0,
+  1.6
+ ],
+ "sewing:night": [
+  6.0,
+  5.4,
+  4.6
+ ],
+ "arc": 2.0,
+ "dawn": 4.0,
+ "living:dawn": 7.0,
+ "gold": 1.5,
+ "hall:dawn": 7.0,
+ "landing:dawn": 7.5,
+ "hall:gold": 4.0,
+ "landing:gold": 3.0,
+ "outside:dawn": 3.0,
+ "bounce": {
+  "_": "Only gold, arc, dawn, night: factor for the light that has been reflected at least once.",
+  "hall:dawn": 2.8,
+  "landing:dawn": 4.5,
+  "dawn": 2.0
+ },
+ "floor": {
+  "_": "This share of the usual light of the room (middle value of everything any light reaches) goes everywhere, so that nothing is pure black.",
+  "default": 0.012,
+  "via": 0,
+  "lamps": 0.02,
+  "night": 0.03,
+  "dawn": 0.06,
+  "hall:dawn": 0.22,
+  "landing:dawn": 0.35,
+  "gold": 0.03,
+  "arc": 0.02,
+  "sewing:night": 0.08,
+  "mudroom:night": 0.2,
+  "bath:night": 0.07,
+  "basement:furnace": 0.05,
+  "hall:lamps": 1.2,
+  "nana:lamps": 0.025,
+  "nana:night": 0.05,
+  "nana:candle": 0.04
+ },
+ "lift": {
+  "_": "0 = as in Cycles. Raises the dark PARTS of a room, contact shadows stay. room:layer wins.",
+  "default": 0.25,
+  "via": 0.12,
+  "hall:lamps": 0.16,
+  "candle": 0.2,
+  "night": 0.3,
+  "arc": 0.2,
+  "dawn": 0.65,
+  "gold": 0.35,
+  "sewing:night": 0.5,
+  "mudroom:night": 0.68,
+  "bath:night": 0.45,
+  "basement:furnace": 0.45,
+  "nana:lamps": 0.38,
+  "nana:night": 0.38,
+  "nana:candle": 0.36,
+  "nana:dawn": 0.62,
+  "hall:dawn": 0.8,
+  "landing:dawn": 0.75
+ },
+ "nana:night": [
+  3.7,
+  3.3,
+  2.8
+ ],
+ "outside:night": [
+  0.13,
+  0.12,
+  0.11
+ ]
+}

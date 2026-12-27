@@ -1,0 +1,98 @@
+﻿[
+ {
+  "at": "4.017,5.892,1.597",
+  "to": "2.089,8.482,1.081",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_door.png",
+  "query": "new=1"
+ },
+ {
+  "at": "3.006,7.132,1.287",
+  "to": "2.786,7.393,1.165",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_lilies.png",
+  "query": "new=1"
+ },
+ {
+  "at": "4.146,6.837,.971",
+  "to": "3.574,7.083,.637",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_cardigan.png",
+  "query": "new=1"
+ },
+ {
+  "at": "3.901,8.474,1.269",
+  "to": "4.106,9.191,1.109",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_notes.png",
+  "query": "new=1"
+ },
+ {
+  "at": "4.357,3.591,1.594",
+  "to": "2.372,2.156,.923",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_living.png",
+  "query": "new=1"
+ },
+ {
+  "at": "2.388,1.916,1.372",
+  "to": "2.604,4.743,.904",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_television.png",
+  "query": "new=1"
+ },
+ {
+  "at": "2.437,2.126,1.009",
+  "to": "2.264,1.416,.548",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_sofa.png",
+  "query": "new=1"
+ },
+ {
+  "at": "3.164,1.763,.796",
+  "to": "3.181,1.513,.622",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_vinyl.png",
+  "query": "new=1"
+ },
+ {
+  "at": "2.989,3.143,1.256",
+  "to": "3.442,4.381,.645",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_chair.png",
+  "query": "new=1"
+ },
+ {
+  "at": "3.269,4.407,.801",
+  "to": "3.043,4.596,.585",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_pills.png",
+  "query": "new=1"
+ },
+ {
+  "at": "2.653,2.255,.726",
+  "to": "2.754,2.422,.478",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_glasses.png",
+  "query": "new=1"
+ },
+ {
+  "at": "5.786,1.28,1.294",
+  "to": "4.983,1.888,.691",
+  "fov": 58,
+  "size": "1120x630",
+  "out": "review/DOWN/current_coat.png",
+  "query": "new=1"
+ }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "room": "hall",
+    "at": "6.429,1.675,1.527",
+    "to": "6.485,.3,1.142",
+    "fov": 79,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-hall.png"
+  },
+  {
+    "room": "living",
+    "at": "2.135,3.491,1.63",
+    "to": ".62,3.2,1.66",
+    "fov": 55,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-mantel.png"
+  },
+  {
+    "room": "bath",
+    "at": "5.686,7.692,4.521",
+    "to": "4.72,8,4.47",
+    "fov": 56,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-bath.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.36,3.81,4.42",
+    "to": "4.5,3.93,4.21",
+    "fov": 58,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-vanity.png"
+  },
+  {
+    "room": "sewing",
+    "at": "3.001,8.14,4.321",
+    "to": "3.95,9.4,3.93",
+    "fov": 67,
+    "chapter": 3,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-cheval.png"
+  },
+  {
+    "room": "hall",
+    "at": "6.429,1.675,1.527",
+    "to": "6.485,.3,1.142",
+    "fov": 79,
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.cover('hall',.53);return c.errors})()",
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-fold.png"
+  },
+  {
+    "room": "hall",
+    "at": "6.16,1.51,1.536",
+    "to": "6.48,.627,.104",
+    "fov": 54,
+    "chapter": 3,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;c.cloth.slide('hall',{instant:true});return c.errors})()",
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/veil-floor.png"
+  },
+  {
+    "room": "basement",
+    "at": "6.31,1.119,-.94",
+    "to": "3.99,2.32,-1.18",
+    "fov": 67,
+    "chapter": 5,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash.png"
+  },
+  {
+    "room": "basement",
+    "at": "4.23,2.581,-.675",
+    "to": "3.9,2.49,-.571",
+    "fov": 61,
+    "chapter": 5,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/wash-close.png"
+  },
+  {
+    "room": "living",
+    "at": "2.992,3.237,1.28",
+    "to": "3.725,4.575,.678",
+    "fov": 52,
+    "chapter": 5,
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/throw.png"
+  },
+  {
+    "room": "closet",
+    "chapter": 2,
+    "js": "(async()=>{const c=__game.ctx;await c.cloth.ready;__game.teleport('closet'); c.story.state.sheets=true;c.hands.hold('sheets');return c.errors})()",
+    "wait": 0.12,
+    "query": "",
+    "size": "1120x630",
+    "out": "review/UP/bundle.png"
+  },
+  {
+    "room": "nana",
+    "at": "3.612,3.672,4.522",
+    "to": ".87,2.235,3.831",
+    "fov": 61,
+    "chapter": 2,
+    "wait": 0.15,
+    "query": "new=1",
+    "size": "1120x630",
+    "out": "review/UP/foot-end.png"
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "out": "review/house/play_mud.png",
+    "at": "5.366,7.067,1.62",
+    "yaw": 75,
+    "pitch": -12,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "mudroom.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_coat.png",
+    "at": "6.288,7.501,1.48",
+    "yaw": 17,
+    "pitch": -12,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "mudroom.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_washer.png",
+    "at": "5.292,7.884,1.05",
+    "yaw": 179,
+    "pitch": -11,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "mudroom.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_boot.png",
+    "at": "6.16,7.581,.438",
+    "yaw": 12,
+    "pitch": -29,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9,
+    "layers": {
+      "mudroom.lamps": 1
+    }
+  },
+  {
+    "out": "review/house/play_mud_dark.png",
+    "at": "5.366,7.067,1.62",
+    "yaw": 75,
+    "pitch": -12,
+    "size": "1440x900",
+    "query": "new=1",
+    "wait": 0.9
+  }
+]

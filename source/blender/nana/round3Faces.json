@@ -1,0 +1,9 @@
+[
+  {
+    "out": "review/nana/caught-four.png",
+    "fresh": true,
+    "chapter": 2,
+    "size": "2112x1188",
+    "js": "await (await import('./src/nana/body-review.js')).gallery(__game,4)"
+  }
+]
