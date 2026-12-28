@@ -63,17 +63,19 @@ async function figure(canvas){
 // A contact shadow in the reflection pass. The live floor still supplies
 // colour, grain, seams, and its own reflection under the moving soles.
 function contact(parent,leg){
-  const w=64,h=112,mask=new Uint8Array(w*h*4);
+  const w=96,h=136,W=.54,H=.72,mask=new Uint8Array(w*h*4);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-    const x=(i/w-.5)*.302,z=(j/h-.5)*.487;
-    const d=Math.sqrt((x/.068)**2+(max(0,abs(z)-.086)/.077)**2);
-    mask[(j*w+i)*4+3]=Math.round(153*smooth((1.3-d)/.63)+62*smooth((2.03-d)/1.53));
+    const x=((i+.5)/w-.5)*W,z=((j+.5)/h-.5)*H;
+    // Metres outside the sole: dark where it meets the boards, then the wide
+    // soft pool of the man standing over them, gone before the edge.
+    const d=max(0,Math.hypot(x,max(0,abs(z)-.091))-.068),edge=min(W/2-abs(x),H/2-abs(z));
+    mask[(j*w+i)*4+3]=Math.round(255*smooth(edge/.09)*(1-(1-.78*Math.exp(-((d/.027)**2)))*(1-.52*Math.exp(-d/.062))));
   }
   const map=new T.DataTexture(mask,w,h);
   map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
   const m=new T.MeshStandardMaterial({map,color:0x090504,transparent:true,depthWrite:false,roughness:1});
   m.userData.kind='decal';
-  const o=add(parent,new T.Mesh(new T.PlaneGeometry(.302,.487),m),'under_boot');
+  const o=add(parent,new T.Mesh(new T.PlaneGeometry(W,H),m),'under_boot');
   o.rotation.set(-PI/2,.123*leg.s,0,'YXZ');
   o.position.set(.13*leg.s,.016,.024+.038*leg.s);
   leg.stamp=o;leg.material=m;
